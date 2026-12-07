@@ -525,7 +525,7 @@ class WakeWordService : Service() {
         )
         val rec = try {
             AudioRecord(
-                MediaRecorder.AudioSource.MIC, SAMPLE_RATE,
+                Mikrofon.audioQuelle(this), SAMPLE_RATE,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                 maxOf(minPuffer, OpenWakeWord.BLOCK_SAMPLES * 2 * 4)
             )
@@ -549,6 +549,7 @@ class WakeWordService : Service() {
         // liefert Stille; Pegel hoch + Wert 0 = Erkennungsproblem.
         var maxScore = 0f
         var maxPegel = 0
+        var maxRoh = 0
         var bloecke = 0
         // Zaehlt, wie viele Bloecke IN FOLGE ueber der Schwelle lagen.
         var ueberSchwelle = 0
@@ -568,6 +569,16 @@ class WakeWordService : Service() {
                     gelesen += n
                 }
                 if (!aktiv) return false
+                // Verstaerkung (v0.51) direkt nach dem Lesen: alles Weitere -
+                // Vorlauf, Erkennung, Pegel - sieht das lautere Signal. Den
+                // rohen Pegel merken wir uns fuer die Anzeige, damit sichtbar
+                // bleibt, was das Mikrofon wirklich liefert.
+                val faktor = Mikrofon.verstaerkung(this)
+                for (s in block) {
+                    val a = if (s >= 0) s.toInt() else -s.toInt()
+                    if (a > maxRoh) maxRoh = a
+                }
+                Mikrofon.verstaerke(block, faktor)
                 // Mitschreiben, BEVOR bewertet wird: Faellt das Weckwort in
                 // diesem Block, gehoert er selbst schon zum Vorlauf.
                 vorlaufSchreiben(block)
@@ -595,9 +606,11 @@ class WakeWordService : Service() {
                 }
                 if (++bloecke >= 32) {  // ~2,5 s
                     meldeStatus("Lauscht … Wert " + String.format("%.2f", maxScore) +
-                        " | Mikro-Pegel $maxPegel | Selbsttest $selbsttestErgebnis")
+                        " | Mikro-Pegel $maxRoh → $maxPegel (${Mikrofon.faktorText(faktor)})" +
+                        " | Selbsttest $selbsttestErgebnis")
                     maxScore = 0f
                     maxPegel = 0
+                    maxRoh = 0
                     bloecke = 0
                 }
             }
@@ -709,6 +722,7 @@ class WakeWordService : Service() {
                     gelesen += n
                 }
                 if (!aktiv) return null
+                Mikrofon.verstaerke(block, Mikrofon.verstaerkung(this))
                 schreibe(block, block.size)
                 laufzeitMs += 80
 
@@ -770,7 +784,7 @@ class WakeWordService : Service() {
         )
         val rec = try {
             AudioRecord(
-                MediaRecorder.AudioSource.MIC, SAMPLE_RATE,
+                Mikrofon.audioQuelle(this), SAMPLE_RATE,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                 maxOf(minPuffer, OpenWakeWord.BLOCK_SAMPLES * 2 * 4)
             )
@@ -798,6 +812,7 @@ class WakeWordService : Service() {
                     gelesen += n
                 }
                 if (!aktiv) { gibMikrofonFrei(); return null }
+                Mikrofon.verstaerke(block, Mikrofon.verstaerkung(this))
                 vorlaufSchreiben(block)
                 wartezeitMs += 80
 
