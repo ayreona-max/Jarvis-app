@@ -192,6 +192,32 @@
                         android:textColor="@color/jarvis_text_primary"
                         android:text="Nachfragen ohne Weckwort" />
 
+                    <!-- Mikrofon-Verstaerkung (v0.51): digitale Verstaerkung 1x bis 8x
+                         fuer Weckwort, Nachfass-Fenster und Aufnahme. Wert in
+                         den Einstellungen (mic_verstaerkung). -->
+                    <TextView
+                        android:id="@+id/micLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Mikrofon-Verstärkung: ×1" />
+
+                    <SeekBar
+                        android:id="@+id/micRegler"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="14" />
+
+                    <CheckBox
+                        android:id="@+id/micSpracheingang"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Spracherkennungs-Eingang nutzen" />
+
                     <!-- WhatsApp-Antwortvorschlaege (20.11.2026): nur fuer die
                          hier genannten Kontakte, nur nach Freigabe. -->
                     <CheckBox

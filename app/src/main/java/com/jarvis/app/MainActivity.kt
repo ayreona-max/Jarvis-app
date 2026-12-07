@@ -387,6 +387,42 @@ class MainActivity : AppCompatActivity() {
                 .putBoolean(WakeWordService.PREF_NACHFASS_AN, an).apply()
         }
 
+        // --- v0.51: Mikrofon-Verstaerkung + Spracherkennungs-Eingang ----------
+        // Der Dienst liest die Verstaerkung bei jedem Block neu, der Regler
+        // wirkt also sofort. Der Eingang wird beim Start des AudioRecord
+        // gewaehlt - dafuer startet der Lausch-Dienst bei Aenderung neu.
+        val micPrefs = getSharedPreferences("jarvis", Context.MODE_PRIVATE)
+        val micLabel = findViewById<TextView>(R.id.micLabel)
+        val micRegler = findViewById<android.widget.SeekBar>(R.id.micRegler)
+        val micEingang = findViewById<android.widget.CheckBox>(R.id.micSpracheingang)
+        micRegler.max = Mikrofon.maxStellung()
+        micRegler.progress = Mikrofon.faktorZuStellung(Mikrofon.verstaerkung(this))
+        micLabel.text = "Mikrofon-Verstärkung: " + Mikrofon.faktorText(Mikrofon.verstaerkung(this))
+        micRegler.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: android.widget.SeekBar?, stellung: Int, vonNutzer: Boolean) {
+                val faktor = Mikrofon.stellungZuFaktor(stellung)
+                micLabel.text = "Mikrofon-Verstärkung: " + Mikrofon.faktorText(faktor)
+                if (vonNutzer) {
+                    micPrefs.edit().putFloat(Mikrofon.PREF_VERSTAERKUNG, faktor).apply()
+                }
+            }
+            override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
+            override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {}
+        })
+        micEingang.isChecked = Mikrofon.spracheingang(this)
+        micEingang.setOnCheckedChangeListener { _, an ->
+            micPrefs.edit().putBoolean(Mikrofon.PREF_SPRACHEINGANG, an).apply()
+            if (micPrefs.getBoolean("wake_aktiv", false)) {
+                try {
+                    stopService(Intent(this, WakeWordService::class.java))
+                    ContextCompat.startForegroundService(
+                        this, Intent(this, WakeWordService::class.java)
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         // --- v0.45: WhatsApp-Antwortvorschlaege --------------------------------
         val waSchalter = findViewById<android.widget.CheckBox>(R.id.waSchalter)
         val waKontakte = findViewById<android.widget.EditText>(R.id.waKontakte)
