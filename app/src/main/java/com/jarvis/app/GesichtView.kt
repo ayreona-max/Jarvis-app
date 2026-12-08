@@ -94,8 +94,13 @@ class GesichtView @JvmOverloads constructor(
         if (kante <= 0f) return
         val jetzt = SystemClock.uptimeMillis()
 
+        // Laeuft noch Antwort-Audio, obwohl der Netzwerk-Strom laengst zu Ende
+        // ist (Zustand schon RUHT), bleibt das Gesicht im Sprechmodus.
+        val z = if (zustand == HudZustand.RUHT && Sprechpegel.spielt(jetzt))
+            HudZustand.ANTWORTET else zustand
+
         // Pegel: echt, sonst simuliert (nur beim Antworten).
-        if (zustand == HudZustand.ANTWORTET) {
+        if (z == HudZustand.ANTWORTET) {
             val roh = Sprechpegel.aktuell(jetzt) ?: GesichtLogik.simulierterPegel(jetzt)
             pegel = GesichtLogik.glaette(pegel, roh)
         }
@@ -110,7 +115,7 @@ class GesichtView @JvmOverloads constructor(
         }
         val blinzelt = jetzt < blinzelEnde
 
-        val wunsch = GesichtLogik.bildFuer(zustand, pegel, blinzelt)
+        val wunsch = GesichtLogik.bildFuer(z, pegel, blinzelt)
         val zustandWechsel = wunsch == GesichtLogik.Bild.DENKT || wunsch == GesichtLogik.Bild.HOERT ||
             aktuellesBild == GesichtLogik.Bild.DENKT || aktuellesBild == GesichtLogik.Bild.HOERT
         if (wunsch != aktuellesBild &&

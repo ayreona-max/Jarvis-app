@@ -13,6 +13,15 @@ import android.os.SystemClock
 object Sprechpegel {
     @Volatile private var pegel = 0f
     @Volatile private var stand = 0L
+    @Volatile private var spieltBis = 0L
+
+    /** Meldet, ob gerade Antwort-Audio laeuft. Beim Ende bleibt der Mund
+     *  noch 500 ms im Sprechmodus (Luecken zwischen zwei Saetzen). */
+    fun setzeSpielt(an: Boolean) {
+        spieltBis = if (an) Long.MAX_VALUE else SystemClock.uptimeMillis() + 500L
+    }
+
+    fun spielt(jetztMs: Long = SystemClock.uptimeMillis()): Boolean = jetztMs < spieltBis
 
     /** Pegel 0..1, solange in der letzten Sekunde etwas HOERBARES gemessen
      *  wurde. Liefert der Visualizer nur Stille (z. B. nach dem ersten

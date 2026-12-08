@@ -924,6 +924,7 @@ class MainActivity : AppCompatActivity() {
             var pegelAbgriff: android.media.audiofx.Visualizer? = null
             mp.setOnCompletionListener {
                 Sprechpegel.freigeben(pegelAbgriff)
+                Sprechpegel.setzeSpielt(false)
                 it.release()
                 if (player === it) player = null
                 // runOnUiThread ist hier IMMER noetig, unabhaengig davon,
@@ -936,10 +937,12 @@ class MainActivity : AppCompatActivity() {
             }
             mp.prepare()
             pegelAbgriff = Sprechpegel.anhaengen(mp)
+            Sprechpegel.setzeSpielt(true)
             mp.start()
             player = mp
         } catch (e: Exception) {
             // Antworttext steht ja schon da - Tonausfall ist nicht schlimm.
+            Sprechpegel.setzeSpielt(false)
             runOnUiThread { hudView.setZustand(HudZustand.RUHT) }
         }
     }
