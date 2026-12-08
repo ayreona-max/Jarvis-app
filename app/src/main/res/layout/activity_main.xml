@@ -37,9 +37,9 @@
             android:textColor="@color/jarvis_text_secondary"
             android:paddingBottom="16dp" />
 
-        <!-- HUD-Gesicht - siehe HudView.kt fuer den seit 23.08.2026 neuen
-             Puls-Bogen-Kern. -->
-        <com.jarvis.app.HudView
+        <!-- Sprechendes Gesicht (v0.53) - siehe GesichtView.kt; der fruehere
+             Ring (HudView.kt) ist abgeloest. -->
+        <com.jarvis.app.GesichtView
             android:id="@+id/hudView"
             android:layout_width="200dp"
             android:layout_height="200dp"

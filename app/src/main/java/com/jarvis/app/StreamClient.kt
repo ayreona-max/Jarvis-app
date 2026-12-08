@@ -34,6 +34,7 @@ object StreamClient {
     class AudioQueue(private val cacheDir: File) {
         private val warteschlange = ArrayDeque<File>()
         private var spieler: MediaPlayer? = null
+        private var pegelAbgriff: android.media.audiofx.Visualizer? = null
         private var laeuft = false
         private var zaehler = 0
         private var stromFertig = false
@@ -62,11 +63,14 @@ object StreamClient {
                 val mp = MediaPlayer()
                 mp.setDataSource(datei.absolutePath)
                 mp.setOnCompletionListener {
+                    Sprechpegel.freigeben(pegelAbgriff)
+                    pegelAbgriff = null
                     it.release()
                     datei.delete()
                     starteNaechsten()
                 }
                 mp.prepare()
+                pegelAbgriff = Sprechpegel.anhaengen(mp)
                 mp.start()
                 spieler = mp
             } catch (e: Exception) {
@@ -92,6 +96,8 @@ object StreamClient {
 
         @Synchronized
         fun abbrechen() {
+            Sprechpegel.freigeben(pegelAbgriff)
+            pegelAbgriff = null
             try { spieler?.release() } catch (_: Exception) {}
             spieler = null
             warteschlange.forEach { it.delete() }

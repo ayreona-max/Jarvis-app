@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var textField: EditText
     private lateinit var answerView: TextView
     private lateinit var talkButton: Button
-    private lateinit var hudView: HudView
+    private lateinit var hudView: GesichtView
 
     // --- App-Sperre: Fingerabdruck oder Geraete-PIN, unabhaengig von der
     // Handy-Entsperrung. Schuetzt vor kurzem Zugriff aufs entsperrte Handy
@@ -921,7 +921,9 @@ class MainActivity : AppCompatActivity() {
             player?.release()
             val mp = MediaPlayer()
             mp.setDataSource(tmp.absolutePath)
+            var pegelAbgriff: android.media.audiofx.Visualizer? = null
             mp.setOnCompletionListener {
+                Sprechpegel.freigeben(pegelAbgriff)
                 it.release()
                 if (player === it) player = null
                 // runOnUiThread ist hier IMMER noetig, unabhaengig davon,
@@ -933,6 +935,7 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread { hudView.setZustand(HudZustand.RUHT) }
             }
             mp.prepare()
+            pegelAbgriff = Sprechpegel.anhaengen(mp)
             mp.start()
             player = mp
         } catch (e: Exception) {
