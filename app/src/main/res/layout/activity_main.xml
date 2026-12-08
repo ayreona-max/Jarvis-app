@@ -94,11 +94,21 @@
              optisch in die Kacheln - siehe PLAN-JARVIS-APP-REDESIGN.md,
              Abschnitt "Bildschirm-Elemente" (dort auch die Begruendung,
              warum hier KEIN erfundener Verbindungs-/Latenz-Wert steht). -->
+        <Button
+            android:id="@+id/einstellungenToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Einstellungen einblenden"
+            android:textSize="12sp" />
+
         <LinearLayout
+            android:id="@+id/kachelBereich"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:baselineAligned="false"
+            android:visibility="gone"
             android:layout_marginTop="12dp">
 
             <com.google.android.material.card.MaterialCardView

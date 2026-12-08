@@ -348,6 +348,18 @@ class MainActivity : AppCompatActivity() {
             zugangToggle.text = if (zu) "Zugangsdaten ausblenden" else "Zugangsdaten einblenden"
         }
 
+        // Standort- und Hey-Jarvis-Kacheln stehen hinter einem Knopf (v0.56),
+        // standardmaessig zu - wie die Zugangsdaten.
+        val kachelBereich = findViewById<android.widget.LinearLayout>(R.id.kachelBereich)
+        val einstellungenToggle = findViewById<Button>(R.id.einstellungenToggle)
+        einstellungenToggle.setOnClickListener {
+            val auf = kachelBereich.visibility != android.view.View.VISIBLE
+            kachelBereich.visibility =
+                if (auf) android.view.View.VISIBLE else android.view.View.GONE
+            einstellungenToggle.text =
+                if (auf) "Einstellungen ausblenden" else "Einstellungen einblenden"
+        }
+
         sendButton.setOnClickListener {
             val msg = textField.text.toString().trim()
             if (msg.isEmpty()) { answerView.text = "Bitte eine Nachricht eingeben."; return@setOnClickListener }
