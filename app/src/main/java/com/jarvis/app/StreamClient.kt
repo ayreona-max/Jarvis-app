@@ -53,12 +53,14 @@ object StreamClient {
             val datei = warteschlange.removeFirstOrNull()
             if (datei == null) {
                 laeuft = false
+                Sprechpegel.setzeSpielt(false)
                 // Nichts mehr in der Warteschlange UND der Server ist fertig
                 // -> die Antwort ist vollstaendig gesprochen.
                 if (stromFertig) fertig.countDown()
                 return
             }
             laeuft = true
+            Sprechpegel.setzeSpielt(true)
             try {
                 val mp = MediaPlayer()
                 mp.setDataSource(datei.absolutePath)
@@ -98,6 +100,7 @@ object StreamClient {
         fun abbrechen() {
             Sprechpegel.freigeben(pegelAbgriff)
             pegelAbgriff = null
+            Sprechpegel.setzeSpielt(false)
             try { spieler?.release() } catch (_: Exception) {}
             spieler = null
             warteschlange.forEach { it.delete() }
