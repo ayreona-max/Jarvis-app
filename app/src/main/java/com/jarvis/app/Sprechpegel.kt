@@ -14,13 +14,16 @@ object Sprechpegel {
     @Volatile private var pegel = 0f
     @Volatile private var stand = 0L
 
-    /** Pegel 0..1, wenn in den letzten 300 ms ein echter gemessen wurde. */
+    /** Pegel 0..1, solange in der letzten Sekunde etwas HOERBARES gemessen
+     *  wurde. Liefert der Visualizer nur Stille (z. B. nach dem ersten
+     *  Satz bei manchen Geraeten), gilt das als "keine Messung" und das
+     *  Gesicht nimmt den simulierten Pegel. */
     fun aktuell(jetztMs: Long = SystemClock.uptimeMillis()): Float? =
-        if (jetztMs - stand <= 300L) pegel else null
+        if (jetztMs - stand <= 1000L) pegel else null
 
     internal fun melde(p: Float) {
         pegel = p
-        stand = SystemClock.uptimeMillis()
+        if (p > 0.04f) stand = SystemClock.uptimeMillis()
     }
 
     /** Haengt die Messung an den Spieler (vor start() aufrufen). Gibt den
@@ -45,6 +48,5 @@ object Sprechpegel {
     fun freigeben(v: Visualizer?) {
         try { v?.enabled = false } catch (_: Throwable) {}
         try { v?.release() } catch (_: Throwable) {}
-        stand = 0L
     }
 }
