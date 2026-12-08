@@ -387,6 +387,14 @@ class MainActivity : AppCompatActivity() {
                 .putBoolean(WakeWordService.PREF_NACHFASS_AN, an).apply()
         }
 
+        // --- v0.52: Morgen-Wetter automatisch vorlesen ------------------------
+        val vorlesenSchalter = findViewById<android.widget.CheckBox>(R.id.vorlesenSchalter)
+        vorlesenSchalter.isChecked = Vorlesen.an(this)
+        vorlesenSchalter.setOnCheckedChangeListener { _, an ->
+            getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
+                .putBoolean(Vorlesen.PREF_AN, an).apply()
+        }
+
         // --- v0.51: Mikrofon-Verstaerkung + Spracherkennungs-Eingang ----------
         // Der Dienst liest die Verstaerkung bei jedem Block neu, der Regler
         // wirkt also sofort. Der Eingang wird beim Start des AudioRecord
