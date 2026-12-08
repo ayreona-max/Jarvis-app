@@ -645,6 +645,11 @@ class WakeWordService : Service() {
                 try {
                     val neue = Postfach.abholen(applicationContext, client, System.currentTimeMillis())
                     neue.forEach { Postfach.benachrichtigen(this, it) }
+                    // v0.52: der Morgen-Wetterbericht wird selbst vorgelesen
+                    // (nur diese Art, nur morgens, Schalter in der App).
+                    val stunde = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    neue.filter { Vorlesen.sollVorlesen(it.art, stunde, Vorlesen.an(this)) }
+                        .forEach { n -> n.audioDatei?.let { Vorlesen.spieleBlockierend(it) } }
                 } catch (t: Throwable) {
                     // Ein Netzfehler darf das Lauschen niemals stoeren.
                 }

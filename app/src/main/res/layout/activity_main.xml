@@ -192,6 +192,16 @@
                         android:textColor="@color/jarvis_text_primary"
                         android:text="Nachfragen ohne Weckwort" />
 
+                    <!-- Morgen-Wetter vorlesen (v0.52): liest den Bericht von 05:30
+                         automatisch vor (nur morgens, nur diese Meldung). -->
+                    <CheckBox
+                        android:id="@+id/vorlesenSchalter"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Morgen-Wetter automatisch vorlesen" />
+
                     <!-- Mikrofon-Verstaerkung (v0.51): digitale Verstaerkung 1x bis 8x
                          fuer Weckwort, Nachfass-Fenster und Aufnahme. Wert in
                          den Einstellungen (mic_verstaerkung). -->
