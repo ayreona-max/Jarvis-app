@@ -397,6 +397,7 @@
 
         <TextView
             android:id="@+id/postfachTitel"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="24dp"
@@ -408,13 +409,14 @@
             android:fontFamily="@font/cinzel"
             android:text="Nachrichten von Jarvis" />
 
-        <!-- Nachrichten, die Jarvis von sich aus schickt - liste selbst
+        <!-- AUSGEBLENDET seit v0.57 (auf Wunsch). Nachrichten, die Jarvis von sich aus schickt - liste selbst
              (postfachListe) bleibt eine programmatisch befuellte
              LinearLayout wie bisher, MainActivity.kt unveraendert bis auf
              die Panel-Optik der einzelnen Eintraege (siehe Task 8). Der
              umgebende Rahmen hier ist neu (Kachel-Optik fuer den
              Gesamtblock). -->
         <com.google.android.material.card.MaterialCardView
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="24dp"
