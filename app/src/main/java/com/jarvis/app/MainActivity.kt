@@ -443,6 +443,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val micEntstoerung = findViewById<android.widget.CheckBox>(R.id.micEntstoerung)
+        micEntstoerung.isChecked = Mikrofon.entstoerung(this)
+        micEntstoerung.setOnCheckedChangeListener { _, an ->
+            micPrefs.edit().putBoolean(Mikrofon.PREF_ENTSTOERUNG, an).apply()
+            if (micPrefs.getBoolean("wake_aktiv", false)) {
+                try {
+                    stopService(Intent(this, WakeWordService::class.java))
+                    ContextCompat.startForegroundService(
+                        this, Intent(this, WakeWordService::class.java)
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         // --- v0.45: WhatsApp-Antwortvorschlaege --------------------------------
         val waSchalter = findViewById<android.widget.CheckBox>(R.id.waSchalter)
         val waKontakte = findViewById<android.widget.EditText>(R.id.waKontakte)

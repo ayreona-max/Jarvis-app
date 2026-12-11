@@ -1,7 +1,11 @@
 package com.jarvis.app
 
 import android.content.Context
+import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.NoiseSuppressor
 
 /**
  * Mikrofon-Einstellungen (v0.51): Verstaerkung und Audio-Eingang.
@@ -21,6 +25,7 @@ import android.media.MediaRecorder
 object Mikrofon {
     const val PREF_VERSTAERKUNG = "mic_verstaerkung"
     const val PREF_SPRACHEINGANG = "mic_spracheingang"
+    const val PREF_ENTSTOERUNG = "mic_entstoerung"
 
     const val MIN_FAKTOR = 1.0f
     const val MAX_FAKTOR = 8.0f
@@ -80,7 +85,48 @@ object Mikrofon {
      * (oft lauter, mit eigener Automatik) - ob das beim Tablet hilft, zeigt nur
      * der Versuch.
      */
+    fun entstoerung(ctx: Context): Boolean =
+        ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
+            .getBoolean(PREF_ENTSTOERUNG, false)
+
+    /**
+     * Mit Entstoerung (v0.58) nimmt das Mikrofon im Kommunikations-Modus auf
+     * (VOICE_COMMUNICATION): Android schaltet dort auf vielen Geraeten von selbst
+     * Echo- und Rauschunterdrueckung zu. Sonst gilt die alte Wahl (MIC bzw.
+     * VOICE_RECOGNITION).
+     */
     fun audioQuelle(ctx: Context): Int =
-        if (spracheingang(ctx)) MediaRecorder.AudioSource.VOICE_RECOGNITION
+        if (entstoerung(ctx)) MediaRecorder.AudioSource.VOICE_COMMUNICATION
+        else if (spracheingang(ctx)) MediaRecorder.AudioSource.VOICE_RECOGNITION
         else MediaRecorder.AudioSource.MIC
+
+    /**
+     * Haengt - falls das Geraet sie kennt - Echo- und Rauschunterdrueckung an den
+     * AudioRecord. Gibt die angehaengten Effekte zurueck (zum spaeteren Freigeben);
+     * fehlt ein Effekt oder schlaegt etwas fehl, wird er einfach uebersprungen.
+     * Ehrlich zur Grenze: Die Echo-Unterdrueckung kennt nur Ton, den DIESES Geraet
+     * selbst abspielt; Musik aus einem anderen Raum/Geraet bleibt Stoerschall.
+     */
+    fun effekteAnhaengen(rec: AudioRecord): List<AudioEffect> {
+        val liste = ArrayList<AudioEffect>()
+        try {
+            if (AcousticEchoCanceler.isAvailable()) {
+                AcousticEchoCanceler.create(rec.audioSessionId)?.let {
+                    it.enabled = true; liste.add(it)
+                }
+            }
+        } catch (_: Exception) {}
+        try {
+            if (NoiseSuppressor.isAvailable()) {
+                NoiseSuppressor.create(rec.audioSessionId)?.let {
+                    it.enabled = true; liste.add(it)
+                }
+            }
+        } catch (_: Exception) {}
+        return liste
+    }
+
+    fun effekteFreigeben(liste: List<AudioEffect>) {
+        for (e in liste) { try { e.release() } catch (_: Exception) {} }
+    }
 }

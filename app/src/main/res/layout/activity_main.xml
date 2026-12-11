@@ -238,6 +238,14 @@
                         android:textColor="@color/jarvis_text_primary"
                         android:text="Spracherkennungs-Eingang nutzen" />
 
+                    <CheckBox
+                        android:id="@+id/micEntstoerung"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Echo- und Störgeräusch-Unterdrückung" />
+
                     <!-- WhatsApp-Antwortvorschlaege (20.11.2026): nur fuer die
                          hier genannten Kontakte, nur nach Freigabe. -->
                     <CheckBox
