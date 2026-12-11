@@ -187,6 +187,7 @@ class WakeWordService : Service() {
     private var herzschlagThread: Thread? = null
     private var postfachThread: Thread? = null
     private var audioRecord: AudioRecord? = null
+    private var mikroEffekte: List<android.media.audiofx.AudioEffect> = emptyList()
     private var engine: OpenWakeWord? = null
     private var wakeLock: android.os.PowerManager.WakeLock? = null
 
@@ -541,6 +542,7 @@ class WakeWordService : Service() {
             return false
         }
         audioRecord = rec
+        if (Mikrofon.entstoerung(this)) mikroEffekte = Mikrofon.effekteAnhaengen(rec)
         rec.startRecording()
 
         val block = ShortArray(OpenWakeWord.BLOCK_SAMPLES)
@@ -661,6 +663,8 @@ class WakeWordService : Service() {
     private fun gibMikrofonFrei() {
         val rec = audioRecord ?: return
         audioRecord = null
+        Mikrofon.effekteFreigeben(mikroEffekte)
+        mikroEffekte = emptyList()
         try { rec.stop() } catch (_: Exception) {}
         try { rec.release() } catch (_: Exception) {}
     }
@@ -801,6 +805,7 @@ class WakeWordService : Service() {
             return null
         }
         audioRecord = rec
+        if (Mikrofon.entstoerung(this)) mikroEffekte = Mikrofon.effekteAnhaengen(rec)
         rec.startRecording()
         meldeStatus("Ich höre noch – sprechen Sie einfach weiter.")
 
