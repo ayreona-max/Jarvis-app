@@ -28,6 +28,18 @@ object Vorlesen {
     fun sollVorlesen(art: String, stunde: Int, schalterAn: Boolean): Boolean =
         schalterAn && art == ART_WETTER_MORGEN && stunde in VON_STUNDE until BIS_STUNDE
 
+    /** Kurzer Klartext fuer die Statuszeile: was passierte mit dem Bericht? */
+    fun begruendung(art: String, stunde: Int, schalterAn: Boolean, hatTon: Boolean, uhr: String): String {
+        val wert = when {
+            !schalterAn -> "Schalter aus"
+            art != ART_WETTER_MORGEN -> "andere Art"
+            stunde !in VON_STUNDE until BIS_STUNDE -> "ausserhalb 5-11 Uhr"
+            !hatTon -> "kein Ton vom Server"
+            else -> "wird gespielt"
+        }
+        return "$uhr $wert"
+    }
+
     /**
      * Spielt die Datei und kehrt zurueck, wenn sie zu Ende ist (oder nach
      * hoechstens [maxMs]). Blockiert den aufrufenden Thread - gedacht fuer den
