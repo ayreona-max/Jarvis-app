@@ -482,6 +482,10 @@ class WakeWordService : Service() {
      *  auseinanderzuhalten sind. */
     @Volatile private var selbsttestErgebnis = "-"
 
+    /** Letztes Vorlese-Ergebnis (v0.59) - steht in der Lauscht-Zeile, damit
+     *  sichtbar ist, WARUM ein Wetterbericht nicht gesprochen wurde. */
+    @Volatile private var vorleseInfo = ""
+
     /**
      * Spielt das eingebaute, am Laptop verifizierte "Hey Jarvis"-Testaudio
      * OHNE Mikrofon durch die Erkennung. Erwartung ~0,99. Kommt hier ~0
@@ -609,7 +613,8 @@ class WakeWordService : Service() {
                 if (++bloecke >= 32) {  // ~2,5 s
                     meldeStatus("Lauscht … Wert " + String.format("%.2f", maxScore) +
                         " | Mikro-Pegel $maxRoh → $maxPegel (${Mikrofon.faktorText(faktor)})" +
-                        " | Selbsttest $selbsttestErgebnis")
+                        " | Selbsttest $selbsttestErgebnis" +
+                        (if (vorleseInfo.isNotEmpty()) " | Vorlesen: $vorleseInfo" else ""))
                     maxScore = 0f
                     maxPegel = 0
                     maxRoh = 0
@@ -650,6 +655,13 @@ class WakeWordService : Service() {
                     // v0.52: der Morgen-Wetterbericht wird selbst vorgelesen
                     // (nur diese Art, nur morgens, Schalter in der App).
                     val stunde = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    val uhr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY)
+                        .format(java.util.Date())
+                    neue.filter { it.art == Vorlesen.ART_WETTER_MORGEN }.forEach { n ->
+                        vorleseInfo = Vorlesen.begruendung(
+                            n.art, stunde, Vorlesen.an(this), n.audioDatei != null, uhr
+                        )
+                    }
                     neue.filter { Vorlesen.sollVorlesen(it.art, stunde, Vorlesen.an(this)) }
                         .forEach { n -> n.audioDatei?.let { Vorlesen.spieleBlockierend(it) } }
                 } catch (t: Throwable) {
