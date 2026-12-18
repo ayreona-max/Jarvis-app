@@ -1011,6 +1011,7 @@ class WakeWordService : Service() {
             tmp.writeBytes(bytes)
             val fertig = Object()
             val mp = MediaPlayer()
+            mp.setAudioAttributes(AudioAus.attribute())
             mp.setDataSource(tmp.absolutePath)
             mp.setOnCompletionListener {
                 synchronized(fertig) { fertig.notifyAll() }

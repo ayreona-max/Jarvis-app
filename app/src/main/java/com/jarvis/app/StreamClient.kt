@@ -63,6 +63,7 @@ object StreamClient {
             Sprechpegel.setzeSpielt(true)
             try {
                 val mp = MediaPlayer()
+                mp.setAudioAttributes(AudioAus.attribute())
                 mp.setDataSource(datei.absolutePath)
                 mp.setOnCompletionListener {
                     Sprechpegel.freigeben(pegelAbgriff)
