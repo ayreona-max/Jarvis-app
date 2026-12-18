@@ -50,6 +50,7 @@ object Vorlesen {
         var mp: MediaPlayer? = null
         try {
             mp = MediaPlayer().apply {
+                setAudioAttributes(AudioAus.attribute())
                 setDataSource(pfad)
                 setOnCompletionListener { fertig.countDown() }
                 setOnErrorListener { _, _, _ -> fertig.countDown(); true }

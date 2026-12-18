@@ -947,6 +947,7 @@ class MainActivity : AppCompatActivity() {
             tmp.writeBytes(bytes)
             player?.release()
             val mp = MediaPlayer()
+            mp.setAudioAttributes(AudioAus.attribute())
             mp.setDataSource(tmp.absolutePath)
             var pegelAbgriff: android.media.audiofx.Visualizer? = null
             mp.setOnCompletionListener {
@@ -1136,6 +1137,7 @@ class MainActivity : AppCompatActivity() {
         try {
             player?.release()
             player = MediaPlayer().apply {
+                setAudioAttributes(AudioAus.attribute())
                 setDataSource(pfad)
                 prepare()
                 start()
