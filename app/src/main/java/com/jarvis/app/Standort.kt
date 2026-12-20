@@ -152,6 +152,21 @@ object Standort {
         }
     }
 
+    /**
+     * v0.62 (nur zu Hause lauschen): ein Fix OHNE Adresse. Nimmt den letzten
+     * bekannten Ort, wenn er juenger als maxAlterMs ist, sonst wird frisch
+     * gemessen (bis zu 20 s). BLOCKIERT - nur aus einem Hintergrund-Thread
+     * aufrufen. Unabhaengig vom Schalter "Standort mitschicken": Der Ort
+     * bleibt auf dem Handy und geht nirgends hin.
+     */
+    fun fixFuerZuhause(ctx: Context, maxAlterMs: Long = 4 * 60 * 1000L): Location? {
+        if (!erlaubt(ctx)) return null
+        val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+        val letzter = letzterBekannter(lm)
+        if (letzter != null && System.currentTimeMillis() - letzter.time <= maxAlterMs) return letzter
+        return frischerFix(lm) ?: letzter
+    }
+
     private fun messen(ctx: Context) {
         val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
 

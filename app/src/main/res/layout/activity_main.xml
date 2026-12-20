@@ -246,6 +246,32 @@
                         android:textColor="@color/jarvis_text_primary"
                         android:text="Echo- und Störgeräusch-Unterdrückung" />
 
+                    <!-- v0.62: Weckwort nur zu Hause (20.12.2026) -->
+                    <CheckBox
+                        android:id="@+id/zuhauseNur"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Nur zu Hause lauschen" />
+
+                    <Button
+                        android:id="@+id/zuhauseSetzen"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:text="Hier ist zuhause" />
+
+                    <TextView
+                        android:id="@+id/zuhauseInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="8dp"
+                        android:textSize="11sp"
+                        android:textColor="@color/jarvis_text_secondary"
+                        android:text="" />
+
                     <!-- WhatsApp-Antwortvorschlaege (20.11.2026): nur fuer die
                          hier genannten Kontakte, nur nach Freigabe. -->
                     <CheckBox

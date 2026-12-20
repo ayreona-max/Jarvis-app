@@ -395,6 +395,15 @@ class WakeWordService : Service() {
             try {
                 selbsttest()
                 while (aktiv) {
+                    // v0.62: Nur zu Hause lauschen - draussen pausiert das
+                    // Weckwort, das Postfach wird weiter abgeholt.
+                    if (Zuhause.sollPausieren(this)) {
+                        meldeStatus("Pausiert - nicht zu Hause (" +
+                            Zuhause.entfernungAnzeige().ifEmpty { "?" } + " entfernt). " +
+                            "Die Taste Sprechen geht weiter.")
+                        Thread.sleep(5000)
+                        continue
+                    }
                     if (!lauscheBisWeckwort()) {
                         // Mikrofon-Aussetzer (z. B. andere App hatte es kurz):
                         // kurz warten und erneut versuchen statt still
@@ -611,6 +620,9 @@ class WakeWordService : Service() {
                     if (a > maxPegel) maxPegel = a
                 }
                 if (++bloecke >= 32) {  // ~2,5 s
+                    // v0.62: weggegangen? Dann Mikrofon freigeben, die
+                    // aeussere Schleife zeigt "Pausiert" und wartet.
+                    if (Zuhause.sollPausieren(this)) return false
                     meldeStatus("Lauscht … Wert " + String.format("%.2f", maxScore) +
                         " | Mikro-Pegel $maxRoh → $maxPegel (${Mikrofon.faktorText(faktor)})" +
                         " | Selbsttest $selbsttestErgebnis" +

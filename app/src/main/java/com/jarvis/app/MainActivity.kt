@@ -458,6 +458,34 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // --- v0.62: Nur zu Hause lauschen --------------------------------------
+        val zuhauseNur = findViewById<android.widget.CheckBox>(R.id.zuhauseNur)
+        val zuhauseSetzen = findViewById<android.widget.Button>(R.id.zuhauseSetzen)
+        val zuhauseInfo = findViewById<android.widget.TextView>(R.id.zuhauseInfo)
+        zuhauseInfo.text = Zuhause.infoText(this)
+        zuhauseNur.isChecked = Zuhause.eingeschaltet(this)
+        zuhauseNur.setOnCheckedChangeListener { _, an ->
+            micPrefs.edit().putBoolean(Zuhause.PREF_NUR, an).apply()
+            Zuhause.zuruecksetzen()
+            if (an && !Zuhause.gesetzt(this)) {
+                zuhauseInfo.text = "Bitte zu Hause auf \"Hier ist zuhause\" tippen, sonst lauscht Jarvis überall."
+            } else {
+                zuhauseInfo.text = Zuhause.infoText(this)
+            }
+        }
+        zuhauseSetzen.setOnClickListener {
+            zuhauseInfo.text = "Ort wird bestimmt … (bis zu 20 Sekunden)"
+            Standort.anstossen(this)
+            kotlin.concurrent.thread {
+                val text = try {
+                    Zuhause.hierMerken(applicationContext)
+                } catch (t: Throwable) {
+                    "Fehler beim Bestimmen des Ortes: $t"
+                }
+                runOnUiThread { zuhauseInfo.text = text }
+            }
+        }
+
         // --- v0.45: WhatsApp-Antwortvorschlaege --------------------------------
         val waSchalter = findViewById<android.widget.CheckBox>(R.id.waSchalter)
         val waKontakte = findViewById<android.widget.EditText>(R.id.waKontakte)
