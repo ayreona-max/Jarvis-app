@@ -387,6 +387,7 @@ class WakeWordService : Service() {
             return
         }
         meldeStatus("Modelle geladen, starte Selbsttest …")
+        Bestaetigung.vorbereiten(this)
         aktiv = true
         halteCpuWach()
         starteHerzschlag()
@@ -713,7 +714,7 @@ class WakeWordService : Service() {
      * abbrechen, waehrend nach dem Zuruf noch ueberlegt wird.
      */
     private fun nimmFrageAufAusStrom(): File? =
-        aufnehmenAusStrom(vorlaufLesen(), weckwortAlleinMs = WECKWORT_ALLEIN_MS)
+        aufnehmenAusStrom(vorlaufLesen(), weckwortAlleinMs = WECKWORT_ALLEIN_MS, bestaetigen = true)
 
     /**
      * Der eigentliche Aufnahme-Vorgang auf dem schon offenen Mikrofon.
@@ -727,6 +728,9 @@ class WakeWordService : Service() {
         /** > 0: Kommt so lange nach dem Weckwort gar keine Sprache, gilt die
          *  Aufnahme (nur das Weckwort) als reiner Zuruf und wird gesendet. */
         weckwortAlleinMs: Int = 0,
+        /** true (nur beim Weckwort): Kommt nach dem Zuruf kurz keine weitere
+         *  Sprache, sagt die App "Ja, Master." (siehe Bestaetigung). */
+        bestaetigen: Boolean = false,
     ): File? {
         val rec = audioRecord ?: return null
         val datei = File(cacheDir, "wake_frage.wav")
@@ -747,6 +751,15 @@ class WakeWordService : Service() {
             var stilleMs = 0
             var gesprochen = false
             var ohneSprachMs = 0
+            // v0.63: Phasen der Bestaetigung. 0 = beobachten, ob weitergesprochen
+            // wird; 1 = "Ja, Master." laeuft (Mikrofon lesen, aber verwerfen);
+            // 2 = kurzer Nachklang; 3 = fertig/gar nicht noetig; 4 = bestaetigt,
+            // jetzt auf die Frage warten.
+            var phase = if (bestaetigen && Bestaetigung.an(this)) 0 else 3
+            var blockNr = 0
+            var spracheImFenster = false
+            var spielMs = 0
+            var nachklangMs = 0
             while (aktiv && laufzeitMs < maxMs) {
                 var gelesen = 0
                 while (aktiv && gelesen < block.size) {
@@ -756,7 +769,6 @@ class WakeWordService : Service() {
                 }
                 if (!aktiv) return null
                 Mikrofon.verstaerke(block, Mikrofon.verstaerkung(this))
-                schreibe(block, block.size)
                 laufzeitMs += 80
 
                 var pegel = 0
@@ -764,13 +776,55 @@ class WakeWordService : Service() {
                     val a = if (s >= 0) s.toInt() else -s.toInt()
                     if (a > pegel) pegel = a
                 }
+
+                // v0.63: "Ja, Master." - waehrend sie laeuft und kurz danach wird
+                // das Mikrofon gelesen (damit nichts ueberlaeuft), aber NICHT
+                // aufgezeichnet und nicht als Sprache gewertet.
+                if (phase == 1) {
+                    spielMs += 80
+                    if (!Bestaetigung.laeuft() || spielMs >= Bestaetigung.MAX_SPIELDAUER_MS) {
+                        phase = 2
+                        nachklangMs = 0
+                    }
+                    continue
+                }
+                if (phase == 2) {
+                    nachklangMs += 80
+                    if (nachklangMs >= Bestaetigung.NACHKLANG_MS) {
+                        phase = 4
+                        // Der Ausklang von "Jarvis" darf die Frage nicht
+                        // als schon gesprochen gelten lassen, sonst endete
+                        // die Aufnahme nach 1,3 s Stille als reiner Gruss.
+                        gesprochen = false
+                        stilleMs = 0
+                        ohneSprachMs = 0
+                    }
+                    continue
+                }
+                schreibe(block, block.size)
+                if (phase == 0) {
+                    blockNr++
+                    if (Bestaetigung.imFenster(blockNr) && pegel > SPRACH_PEGEL) spracheImFenster = true
+                    if (blockNr >= Bestaetigung.IGNORIERE_BLOECKE + Bestaetigung.BEOBACHTE_BLOECKE) {
+                        phase = if (Bestaetigung.sollBestaetigen(true, spracheImFenster) && Bestaetigung.spiele()) {
+                            spielMs = 0
+                            meldeStatus("Weckwort erkannt – Ja, Master. …")
+                            1
+                        } else 3
+                    }
+                }
                 if (pegel > SPRACH_PEGEL) {
                     gesprochen = true
                     stilleMs = 0
                 } else if (gesprochen) {
                     stilleMs += 80
                     if (stilleMs >= STILLE_ENDE_MS) break
-                } else if (weckwortAlleinMs > 0) {
+                } else if (phase == 4) {
+                    // Bestaetigt, aber keine Frage: nichts senden (sonst
+                    // antwortete der Server noch einmal "Ja, Master.").
+                    ohneSprachMs += 80
+                    if (ohneSprachMs >= Bestaetigung.OHNE_SPRACHE_NACH_MS) break
+                } else if (weckwortAlleinMs > 0 && phase != 1 && phase != 2) {
                     ohneSprachMs += 80
                     if (ohneSprachMs >= weckwortAlleinMs) {
                         // Nur das Weckwort, danach Ruhe: Der Vorlauf mit
@@ -1091,6 +1145,7 @@ class WakeWordService : Service() {
         herzschlagThread = null
         try { engine?.schliessen() } catch (_: Exception) {}
         engine = null
+        Bestaetigung.beenden()
         super.onDestroy()
     }
 }

@@ -246,6 +246,15 @@
                         android:textColor="@color/jarvis_text_primary"
                         android:text="Echo- und Störgeräusch-Unterdrückung" />
 
+                    <!-- v0.63: "Ja, Master." nach dem Weckwort (21.12.2026) -->
+                    <CheckBox
+                        android:id="@+id/bestaetigungAn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Nach dem Weckwort &quot;Ja, Master.&quot; sagen" />
+
                     <!-- v0.62: Weckwort nur zu Hause (20.12.2026) -->
                     <CheckBox
                         android:id="@+id/zuhauseNur"

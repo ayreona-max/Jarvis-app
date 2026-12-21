@@ -458,6 +458,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // --- v0.63: "Ja, Master." nach dem Weckwort ----------------------------
+        val bestaetigungAn = findViewById<android.widget.CheckBox>(R.id.bestaetigungAn)
+        bestaetigungAn.isChecked = Bestaetigung.an(this)
+        bestaetigungAn.setOnCheckedChangeListener { _, an ->
+            micPrefs.edit().putBoolean(Bestaetigung.PREF, an).apply()
+        }
+
         // --- v0.62: Nur zu Hause lauschen --------------------------------------
         val zuhauseNur = findViewById<android.widget.CheckBox>(R.id.zuhauseNur)
         val zuhauseSetzen = findViewById<android.widget.Button>(R.id.zuhauseSetzen)
