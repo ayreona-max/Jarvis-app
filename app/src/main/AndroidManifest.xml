@@ -58,6 +58,11 @@
              null, obwohl Maps vorhanden ist, und Navigation.kt faellt
              unnoetig auf den geo:-Rueckfall zurueck. -->
         <package android:name="com.google.android.apps.maps" />
+        <!-- v0.63: Bestaetigung "Ja, Master." ueber die System-Sprachausgabe.
+             Android 11+ zeigt der App die TTS-Engine nur mit diesem Eintrag. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
