@@ -12,10 +12,13 @@ import android.content.pm.ServiceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
+import android.media.AudioRecordingConfiguration
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -401,6 +404,22 @@ class WakeWordService : Service() {
             fahrtEmpfaenger = e
         } catch (_: Exception) {
         }
+        // v0.65: Mikrofon abgeben, wenn eine andere App aufnimmt.
+        try {
+            Fremdaufnahme.einschalten(this)
+            val cb = object : AudioManager.AudioRecordingCallback() {
+                override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
+                    val eigene = audioRecord?.audioSessionId ?: -1
+                    Fremdaufnahme.melde(
+                        Fremdaufnahme.fremd(configs.map { it.clientAudioSessionId }, eigene)
+                    )
+                }
+            }
+            (getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                .registerAudioRecordingCallback(cb, Handler(Looper.getMainLooper()))
+            aufnahmeCallback = cb
+        } catch (_: Exception) {
+        }
         aktiv = true
         halteCpuWach()
         starteHerzschlag()
@@ -414,6 +433,12 @@ class WakeWordService : Service() {
                     if (Fahrt.offen()) {
                         fahrtAblauf()
                         engine?.reset()
+                        continue
+                    }
+                    // v0.65: Eine andere App nimmt auf - Mikrofon in Ruhe lassen.
+                    if (Fremdaufnahme.pausieren()) {
+                        meldeStatus("Pausiert - eine andere App nimmt gerade auf.")
+                        Thread.sleep(1000)
                         continue
                     }
                     // v0.62: Nur zu Hause lauschen - draussen pausiert das
@@ -513,6 +538,7 @@ class WakeWordService : Service() {
     @Volatile private var selbsttestErgebnis = "-"
 
     private var fahrtEmpfaenger: Fahrt.Empfaenger? = null
+    private var aufnahmeCallback: AudioManager.AudioRecordingCallback? = null
 
     /** Letztes Vorlese-Ergebnis (v0.59) - steht in der Lauscht-Zeile, damit
      *  sichtbar ist, WARUM ein Wetterbericht nicht gesprochen wurde. */
@@ -607,6 +633,8 @@ class WakeWordService : Service() {
                     gelesen += n
                 }
                 if (!aktiv) return false
+                // v0.65: Andere App nimmt auf -> Mikrofon sofort freigeben.
+                if (Fremdaufnahme.pausieren()) return false
                 // Verstaerkung (v0.51) direkt nach dem Lesen: alles Weitere -
                 // Vorlauf, Erkennung, Pegel - sieht das lautere Signal. Den
                 // rohen Pegel merken wir uns fuer die Anzeige, damit sichtbar
@@ -1276,6 +1304,12 @@ class WakeWordService : Service() {
         herzschlagThread = null
         try { engine?.schliessen() } catch (_: Exception) {}
         engine = null
+        try {
+            aufnahmeCallback?.let {
+                (getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioRecordingCallback(it)
+            }
+        } catch (_: Exception) {}
+        aufnahmeCallback = null
         try { fahrtEmpfaenger?.let { unregisterReceiver(it) } } catch (_: Exception) {}
         fahrtEmpfaenger = null
         Bestaetigung.beenden()

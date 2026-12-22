@@ -495,6 +495,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // --- v0.65: Mikrofon abgeben, wenn eine andere App aufnimmt -------------
+        val micAbgeben = findViewById<android.widget.CheckBox>(R.id.micAbgeben)
+        micAbgeben.isChecked = Fremdaufnahme.an(this)
+        micAbgeben.setOnCheckedChangeListener { _, an ->
+            micPrefs.edit().putBoolean(Fremdaufnahme.PREF, an).apply()
+            Fremdaufnahme.einschalten(this)
+        }
+
         // --- v0.63: "Ja, Master." nach dem Weckwort ----------------------------
         val bestaetigungAn = findViewById<android.widget.CheckBox>(R.id.bestaetigungAn)
         bestaetigungAn.isChecked = Bestaetigung.an(this)
