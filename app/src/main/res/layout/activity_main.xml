@@ -281,6 +281,49 @@
                         android:textColor="@color/jarvis_text_secondary"
                         android:text="" />
 
+                    <!-- v0.64: Fahrt-Assistent im Auto (22.12.2026) -->
+                    <CheckBox
+                        android:id="@+id/fahrtAn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Fahrt-Assistent: im Auto fragen, ob es zur Arbeit / nach Hause geht" />
+
+                    <EditText
+                        android:id="@+id/fahrtArbeit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:textColorHint="@color/jarvis_text_secondary"
+                        android:inputType="textPostalAddress"
+                        android:hint="Adresse der Arbeit" />
+
+                    <Button
+                        android:id="@+id/fahrtAutoWahl"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:text="Auto (Bluetooth) wählen" />
+
+                    <Button
+                        android:id="@+id/fahrtEinblenden"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:text="Direktstart der Navigation erlauben" />
+
+                    <TextView
+                        android:id="@+id/fahrtInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="8dp"
+                        android:textSize="11sp"
+                        android:textColor="@color/jarvis_text_secondary"
+                        android:text="" />
+
                     <!-- WhatsApp-Antwortvorschlaege (20.11.2026): nur fuer die
                          hier genannten Kontakte, nur nach Freigabe. -->
                     <CheckBox

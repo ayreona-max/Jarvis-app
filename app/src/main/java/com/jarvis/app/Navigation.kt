@@ -47,7 +47,13 @@ object Navigation {
      *  Google Maps nicht installiert ist. */
     fun geoUri(ziel: String): String = "geo:0,0?q=" + kodiere(ziel)
 
-    fun starten(ctx: Context, ziel: String) {
+    /** v0.64 (Fahrt-Assistent): Mit direkt=true wird die Navigation zusaetzlich
+     *  SOFORT gestartet - das klappt nur, wenn Android es erlaubt (Berechtigung
+     *  "Ueber anderen Apps einblenden", bei Xiaomi zusaetzlich der Schalter fuer
+     *  Pop-ups im Hintergrund). Ob es auf Franks Handy geht, zeigt erst der
+     *  Test im Auto; der fruehere Versuch mit Vollbild-Intent ging dort nie.
+     *  Die antippbare Benachrichtigung kommt IMMER dazu, als Rueckfall. */
+    fun starten(ctx: Context, ziel: String, direkt: Boolean = false) {
         if (ziel.isBlank()) return
         val mapsIntent = Intent(Intent.ACTION_VIEW, Uri.parse(mapsUri(ziel)))
             .setPackage("com.google.android.apps.maps")
@@ -60,8 +66,16 @@ object Navigation {
         val zielIntent = if (kannMaps) mapsIntent else
             Intent(Intent.ACTION_VIEW, Uri.parse(geoUri(ziel)))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (direkt && darfDirektStarten(ctx)) {
+            try { ctx.startActivity(zielIntent) } catch (_: Exception) {}
+        }
         zeigeBenachrichtigung(ctx, zielIntent, ziel)
     }
+
+    /** Ab Android 10 darf eine App im Hintergrund nur mit der Berechtigung
+     *  "Ueber anderen Apps einblenden" eine andere App oeffnen. */
+    fun darfDirektStarten(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(ctx)
 
     private fun zeigeBenachrichtigung(ctx: Context, zielIntent: Intent, ziel: String) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -86,6 +100,9 @@ object Navigation {
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setContentIntent(pending)
             .setAutoCancel(true)
+            // v0.64: Eine liegengebliebene "Navigation bereit" soll nicht
+            // stundenlang stehen.
+            .setTimeoutAfter(120_000L)
             .build()
         nm.notify(BENACHRICHTIGUNG_ID, n)
     }
