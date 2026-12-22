@@ -56,21 +56,38 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      # Die APK unter einem festen "latest"-Release veroeffentlichen, damit
-      # es einen stabilen, direkten Download-Link gibt, der immer die neueste
-      # Version liefert:
+      # Jede Version bekommt ihr EIGENES Release (Tag v<versionName>, z. B.
+      # v0.66). Grund (22.12.2026): Die Update-App Obtainium erkennt neue
+      # Versionen am neuen Release-Namen; das fruehere, immer wieder
+      # ueberschriebene Release "latest" hat sie nicht bemerkt.
+      # Der Direktlink bleibt gleich und liefert immer die neueste Version:
       #   https://github.com/<user>/jarvis-app/releases/latest/download/jarvis.apk
+      # (GitHubs "latest" ist das zuletzt angelegte Release, unabhaengig vom Tag.)
       - name: APK auf festen Namen kopieren
         if: github.ref == 'refs/heads/main'
         run: cp app/build/outputs/apk/debug/app-debug.apk jarvis.apk
 
-      - name: Als "latest"-Release veroeffentlichen
+      - name: Version aus build.gradle.kts lesen
+        if: github.ref == 'refs/heads/main'
+        id: version
+        run: |
+          V=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ -z "$V" ]; then echo "versionName nicht gefunden" >&2; exit 1; fi
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Als Release der Version veroeffentlichen
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.name }}
         run: |
+          # Das alte, immer ueberschriebene Release "latest" (bis v0.65) weg;
+          # danach ist das ein Leerlauf.
           gh release delete latest -R "${{ github.repository }}" --yes --cleanup-tag || true
-          gh release create latest jarvis.apk \
+          # Wird dieselbe Version nochmal gebaut, ersetzt das neue Release das alte.
+          gh release delete "v$VERSION" -R "${{ github.repository }}" --yes --cleanup-tag || true
+          gh release create "v$VERSION" jarvis.apk \
             -R "${{ github.repository }}" \
-            -t "Jarvis App (neueste Version)" \
-            -n "Automatisch aus dem letzten Stand gebaut."
+            -t "Jarvis App $VERSION" \
+            -n "Automatisch aus dem Stand $VERSION gebaut." \
+            --latest
