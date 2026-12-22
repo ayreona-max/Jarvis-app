@@ -78,13 +78,14 @@ object Bestaetigung {
         }
     }
 
-    /** Startet die Bestaetigung. true = sie spricht jetzt. Wirft nie. */
-    fun spiele(): Boolean {
+    /** Startet die Bestaetigung (oder, v0.64, einen anderen kurzen Satz des
+     *  Fahrt-Assistenten). true = sie spricht jetzt. Wirft nie. */
+    fun spiele(text: String = TEXT): Boolean {
         val t = tts ?: return false
         if (!bereit) return false
         return try {
             fertig.set(false)
-            val r = t.speak(TEXT, TextToSpeech.QUEUE_FLUSH, null, "ja_master")
+            val r = t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ja_master")
             if (r != TextToSpeech.SUCCESS) { fertig.set(true); false } else true
         } catch (_: Exception) {
             fertig.set(true)

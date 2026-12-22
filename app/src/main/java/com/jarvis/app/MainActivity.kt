@@ -189,6 +189,43 @@ class MainActivity : AppCompatActivity() {
     // an Jarvis geschickt. Eine Frage im Nachrichten-Feld geht mit. ---
     private var fotoRoh: File? = null
 
+    // v0.64 Fahrt-Assistent: Bluetooth-Erlaubnis (Android 12+), danach die
+    // Auswahl des Autos.
+    private val bluetoothErlaubnis =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { erteilt ->
+            if (erteilt) zeigeAutoAuswahl()
+            else findViewById<android.widget.TextView>(R.id.fahrtInfo).text =
+                "Ohne Bluetooth-Erlaubnis kann Jarvis das Auto nicht erkennen."
+        }
+
+    /** Zeigt die gekoppelten Bluetooth-Geraete; das gewaehlte gilt als "das Auto". */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun zeigeAutoAuswahl() {
+        val info = findViewById<android.widget.TextView>(R.id.fahrtInfo)
+        val geraete = try {
+            val bm = getSystemService(Context.BLUETOOTH_SERVICE) as android.bluetooth.BluetoothManager
+            bm.adapter?.bondedDevices?.toList().orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (geraete.isEmpty()) {
+            info.text = "Keine gekoppelten Bluetooth-Geräte gefunden - Handy zuerst mit dem Auto koppeln."
+            return
+        }
+        val namen = geraete.map { it.name ?: it.address }.toTypedArray()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Welches ist dein Auto?")
+            .setItems(namen) { _, i ->
+                getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
+                    .putString(Fahrt.PREF_AUTO_ADRESSE, geraete[i].address)
+                    .putString(Fahrt.PREF_AUTO_NAME, namen[i])
+                    .apply()
+                info.text = Fahrt.infoText(this)
+            }
+            .setNegativeButton("Abbrechen", null)
+            .show()
+    }
+
     private val takePicture =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
             val roh = fotoRoh
@@ -490,6 +527,48 @@ class MainActivity : AppCompatActivity() {
                     "Fehler beim Bestimmen des Ortes: $t"
                 }
                 runOnUiThread { zuhauseInfo.text = text }
+            }
+        }
+
+        // --- v0.64: Fahrt-Assistent im Auto --------------------------------------
+        val fahrtAn = findViewById<android.widget.CheckBox>(R.id.fahrtAn)
+        val fahrtArbeit = findViewById<android.widget.EditText>(R.id.fahrtArbeit)
+        val fahrtInfo = findViewById<android.widget.TextView>(R.id.fahrtInfo)
+        fahrtAn.isChecked = Fahrt.an(this)
+        fahrtArbeit.setText(Fahrt.arbeitsadresse(this))
+        fahrtInfo.text = Fahrt.infoText(this)
+        fahrtAn.setOnCheckedChangeListener { _, an ->
+            micPrefs.edit().putBoolean(Fahrt.PREF_AN, an).apply()
+            fahrtInfo.text = Fahrt.infoText(this)
+        }
+        fahrtArbeit.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) {
+                micPrefs.edit().putString(Fahrt.PREF_ARBEIT, s?.toString() ?: "").apply()
+                fahrtInfo.text = Fahrt.infoText(this@MainActivity)
+            }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
+        findViewById<android.widget.Button>(R.id.fahrtAutoWahl).setOnClickListener {
+            if (Build.VERSION.SDK_INT >= 31 &&
+                checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+            ) {
+                bluetoothErlaubnis.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            } else {
+                zeigeAutoAuswahl()
+            }
+        }
+        findViewById<android.widget.Button>(R.id.fahrtEinblenden).setOnClickListener {
+            try {
+                startActivity(
+                    Intent(
+                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:$packageName")
+                    )
+                )
+            } catch (_: Exception) {
+                fahrtInfo.text = "Die Einstellung liess sich nicht öffnen - bitte in den Android-Einstellungen " +
+                    "unter Apps → Jarvis → \"Über anderen Apps einblenden\" erlauben."
             }
         }
 

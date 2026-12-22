@@ -95,6 +95,11 @@ object Zuhause {
             java.lang.Double.longBitsToDouble(p.getLong(PREF_LON, 0L))
     }
 
+    /** Gespeicherte Heimat als "lat,lon" fuer die Navigation (Fahrt-Assistent,
+     *  v0.64), oder null, wenn "Hier ist zuhause" nie benutzt wurde. */
+    fun zielText(ctx: Context): String? =
+        heim(ctx)?.let { (lat, lon) -> "$lat,$lon" }
+
     @Volatile private var pausiert = false
     @Volatile private var wegInFolge = 0
     @Volatile private var naechsteMessung = 0L

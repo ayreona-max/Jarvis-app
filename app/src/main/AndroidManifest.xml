@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- v0.64 Fahrt-Assistent: Bluetooth-Verbindung zum Auto erkennen (Android 12+
+         fragt dafuer eigens) und die Navigation ohne Antippen starten duerfen
+         ("Ueber anderen Apps einblenden", muss Frank selbst erlauben). -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Fuer den "Hey Jarvis"-Hintergrunddienst: dauerhafter Dienst mit
          Mikrofon-Typ (ab Android 14 Pflicht) + sichtbare Benachrichtigung. -->
