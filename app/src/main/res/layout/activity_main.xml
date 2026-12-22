@@ -246,6 +246,15 @@
                         android:textColor="@color/jarvis_text_primary"
                         android:text="Echo- und Störgeräusch-Unterdrückung" />
 
+                    <!-- v0.65: Mikrofon abgeben (22.12.2026) -->
+                    <CheckBox
+                        android:id="@+id/micAbgeben"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/jarvis_text_primary"
+                        android:text="Mikrofon abgeben, wenn eine andere App aufnimmt (z. B. WhatsApp-Sprachnachricht)" />
+
                     <!-- v0.63: "Ja, Master." nach dem Weckwort (21.12.2026) -->
                     <CheckBox
                         android:id="@+id/bestaetigungAn"
