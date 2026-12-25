@@ -1272,6 +1272,24 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         statusHandler.removeCallbacks(statusRunnable)
+        merkeZugangsdaten()
+    }
+
+    /**
+     * Adresse und Schluessel sofort merken, sobald die App verlassen wird.
+     * Bisher wurden sie nur beim Tippen auf Senden/Sprechen/Foto gespeichert:
+     * Wer die Adresse nur im Feld aenderte und die App wegwischte, bekam
+     * beim naechsten Start wieder die alte. Leere Felder ueberschreiben
+     * nichts.
+     */
+    private fun merkeZugangsdaten() {
+        if (!::urlField.isInitialized || !::keyField.isInitialized) return
+        val url = urlField.text.toString().trim().trimEnd('/')
+        val key = keyField.text.toString().trim()
+        val edit = getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
+        if (url.isNotEmpty() && url.toHttpUrlOrNull() != null) edit.putString("url", url)
+        if (key.isNotEmpty()) edit.putString("key", key)
+        edit.apply()
     }
 
     override fun onDestroy() {
