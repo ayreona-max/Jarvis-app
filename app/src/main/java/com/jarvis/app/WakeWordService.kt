@@ -1164,26 +1164,75 @@ class WakeWordService : Service() {
             }
             Fahrt.merkeGefragt(this, art)
 
-            // 2. Frage sprechen: Jarvis' Stimme vom Server, sonst die System-Stimme.
-            meldeStatus("Fahrt-Assistent: " + frage.optString("text"))
+            // 2. Frage anzeigen (v0.66) UND sprechen. Die Anzeige bleibt stehen,
+            // auch wenn im Auto nichts zu hoeren war oder das Radio dazwischenredet.
+            val text = frage.optString("text")
             val b64 = if (frage.isNull("audio_base64")) "" else frage.optString("audio_base64", "")
-            if (b64.isNotEmpty()) {
-                spieleAntwort(b64)
-            } else if (Bestaetigung.spiele(frage.optString("text"))) {
-                val bis = System.currentTimeMillis() + 5000
-                while (Bestaetigung.laeuft() && System.currentTimeMillis() < bis) Thread.sleep(50)
-                Thread.sleep(Bestaetigung.NACHKLANG_MS.toLong())
+            Fahrt.getippt = false
+            Navigation.zeigeFrage(this, text, ziel)
+            // Musik vom Handy anhalten, solange gefragt und zugehoert wird -
+            // sonst uebertoent sie die Frage und landet in der Antwort.
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val fokus = android.media.AudioFocusRequest
+                .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(AudioAus.attribute())
+                .setOnAudioFocusChangeListener { }
+                .build()
+            var antwort = ""
+            try {
+                am.requestAudioFocus(fokus)
+                var versuch = 0
+                do {
+                    versuch++
+                    meldeStatus("Fahrt-Assistent: $text (Versuch $versuch)")
+                    antwort = fahrtFrageUndAntwort(base, key, text, b64) ?: return
+                } while (aktiv && Fahrt.nochmalFragen(versuch, antwort, Fahrt.getippt))
+            } finally {
+                am.abandonAudioFocusRequest(fokus)
             }
-            if (!aktiv) return
 
-            // 3. Antwort aufnehmen (ohne Weckwort).
-            val aufnahme = nachfassFenster(Fahrt.ANTWORT_FENSTER_MS)
-            if (aufnahme == null || aufnahme.length() <= 0) {
-                meldeStatus("Fahrt-Assistent: keine Antwort gehört.")
-                return
+            // 5. Ergebnis. Getippt geht vor gesprochen.
+            when {
+                Fahrt.getippt -> meldeStatus("Fahrt-Assistent: auf dem Handy beantwortet.")
+                antwort == "ja" -> {
+                    Navigation.frageWeg(this)
+                    meldeStatus("Fahrt-Assistent: Ja - Navigation ${Fahrt.zielWort(art)}.")
+                    if (Bestaetigung.spiele("Okay, Navigation ${Fahrt.zielWort(art)}.")) {
+                        val bis = System.currentTimeMillis() + 4000
+                        while (Bestaetigung.laeuft() && System.currentTimeMillis() < bis) Thread.sleep(50)
+                    }
+                    Navigation.starten(this, ziel, direkt = true)
+                }
+                // Die Anzeige bleibt stehen: ein "Nein" kann auch aus dem Radio kommen.
+                antwort == "nein" -> meldeStatus("Fahrt-Assistent: Nein - keine Navigation.")
+                else -> meldeStatus("Fahrt-Assistent: nichts Klares gehört - Frage steht auf dem Handy.")
             }
+        } catch (e: Exception) {
+            meldeStatus("Fahrt-Assistent: Fehler $e")
+        }
+    }
 
-            // 4. Server wertet aus.
+    /**
+     * v0.66: Einmal fragen und zuhoeren. "ja" / "nein" / "unklar", "" wenn nichts
+     * zu hoeren war oder die Auswertung scheiterte, null wenn der Dienst endet.
+     */
+    private fun fahrtFrageUndAntwort(base: String, key: String, text: String, b64: String): String? {
+        // 3. Jarvis' Stimme vom Server, sonst die System-Stimme.
+        if (b64.isNotEmpty()) {
+            spieleAntwort(b64)
+        } else if (Bestaetigung.spiele(text)) {
+            val bis = System.currentTimeMillis() + 5000
+            while (Bestaetigung.laeuft() && System.currentTimeMillis() < bis) Thread.sleep(50)
+            Thread.sleep(Bestaetigung.NACHKLANG_MS.toLong())
+        }
+        if (!aktiv) return null
+        if (Fahrt.getippt) return ""
+
+        // 4. Antwort aufnehmen (ohne Weckwort), der Server wertet aus.
+        val aufnahme = nachfassFenster(Fahrt.ANTWORT_FENSTER_MS)
+        if (!aktiv) return null
+        if (Fahrt.getippt || aufnahme == null || aufnahme.length() <= 0) return ""
+        return try {
             val e2e = Krypto.aktiv(this)
             val typ = (if (aufnahme.name.endsWith(".wav", ignoreCase = true))
                 "audio/wav" else "audio/mp4").toMediaType()
@@ -1196,7 +1245,7 @@ class WakeWordService : Service() {
                     else aufnahme.asRequestBody(typ)
                 )
                 .build()
-            val antwort = client.newCall(
+            client.newCall(
                 Request.Builder()
                     .url("$base/fahrt/antwort")
                     .addHeader("ngrok-skip-browser-warning", "true")
@@ -1204,26 +1253,12 @@ class WakeWordService : Service() {
             ).execute().use { r ->
                 if (!r.isSuccessful) {
                     meldeStatus("Fahrt-Assistent: Auswertung fehlgeschlagen (${r.code}).")
-                    return
-                }
-                JSONObject(r.body?.string() ?: "{}").optString("antwort")
-            }
-
-            // 5. Bei Ja: Navigation.
-            when (antwort) {
-                "ja" -> {
-                    meldeStatus("Fahrt-Assistent: Ja - Navigation ${Fahrt.zielWort(art)}.")
-                    if (Bestaetigung.spiele("Okay, Navigation ${Fahrt.zielWort(art)}.")) {
-                        val bis = System.currentTimeMillis() + 4000
-                        while (Bestaetigung.laeuft() && System.currentTimeMillis() < bis) Thread.sleep(50)
-                    }
-                    Navigation.starten(this, ziel, direkt = true)
-                }
-                "nein" -> meldeStatus("Fahrt-Assistent: Nein - keine Navigation.")
-                else -> meldeStatus("Fahrt-Assistent: Antwort nicht verstanden - keine Navigation.")
+                    ""
+                } else JSONObject(r.body?.string() ?: "{}").optString("antwort")
             }
         } catch (e: Exception) {
             meldeStatus("Fahrt-Assistent: Fehler $e")
+            ""
         }
     }
 

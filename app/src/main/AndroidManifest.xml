@@ -143,6 +143,19 @@
             android:name=".WhatsAppAntwortEmpfaenger"
             android:exported="false" />
 
+        <!-- v0.66 Fahrt-Assistent: Knoepfe der Frage im Auto. "Starten" laeuft
+             ueber eine unsichtbare Activity, weil Android aus einem Empfaenger
+             heraus keine andere App oeffnen laesst. -->
+        <activity
+            android:name=".FahrtStartActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+        <receiver
+            android:name=".FahrtNeinEmpfaenger"
+            android:exported="false" />
+
         <!-- Faehrt das "Hey Jarvis"-Lauschen nach Handy-Neustart und nach
              einem App-Update von selbst wieder hoch. Ein App-Update beendete
              den Dienst bisher stillschweigend. -->
