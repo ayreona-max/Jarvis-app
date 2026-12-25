@@ -50,6 +50,10 @@ object Fahrt {
     const val ANFRAGE_GUELTIG_MS = 90_000L
     /** So lange wird auf die Antwort gewartet. */
     const val ANTWORT_FENSTER_MS = 8_000
+    /** v0.66: So oft wird gefragt, wenn nichts Klares zu hoeren war. */
+    const val MAX_FRAGEN = 2
+    /** v0.66: So lange bleibt die Frage zum Antippen auf dem Handy stehen. */
+    const val ANZEIGE_MS = 5 * 60_000L
 
     // ---- reine Entscheidungen (ohne Android, mit Tests) -------------------
 
@@ -92,7 +96,16 @@ object Fahrt {
 
     fun zielWort(art: String): String = if (art == ART_ARBEIT) "zur Arbeit" else "nach Hause"
 
+    /** v0.66: Nochmal fragen? Nur wenn weder gesprochen noch getippt klar
+     *  geantwortet wurde und noch ein Versuch uebrig ist. */
+    fun nochmalFragen(versuch: Int, antwort: String, getippt: Boolean): Boolean =
+        !getippt && antwort != "ja" && antwort != "nein" && versuch < MAX_FRAGEN
+
     // ---- Zustand ----------------------------------------------------------
+
+    /** v0.66: Frank hat die Frage auf dem Handy angetippt (Starten oder Nein).
+     *  Dann zaehlt nichts mehr, was das Mikrofon danach noch hoert. */
+    @Volatile var getippt = false
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
 

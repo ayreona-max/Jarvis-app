@@ -96,6 +96,20 @@ class FahrtTest {
     }
 
     @Test
+    fun fragtBeiUnklaremGenauEinmalNach() {
+        assertTrue(Fahrt.nochmalFragen(1, "unklar", getippt = false))
+        assertTrue(Fahrt.nochmalFragen(1, "", getippt = false))
+        assertFalse(Fahrt.nochmalFragen(2, "unklar", getippt = false))
+    }
+
+    @Test
+    fun klareAntwortOderTippenBeendetDieFrage() {
+        assertFalse(Fahrt.nochmalFragen(1, "ja", getippt = false))
+        assertFalse(Fahrt.nochmalFragen(1, "nein", getippt = false))
+        assertFalse(Fahrt.nochmalFragen(1, "unklar", getippt = true))
+    }
+
+    @Test
     fun zielWorte() {
         assertEquals("zur Arbeit", Fahrt.zielWort(Fahrt.ART_ARBEIT))
         assertEquals("nach Hause", Fahrt.zielWort(Fahrt.ART_HEIM))

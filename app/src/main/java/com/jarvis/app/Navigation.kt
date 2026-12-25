@@ -72,6 +72,77 @@ object Navigation {
         zeigeBenachrichtigung(ctx, zielIntent, ziel)
     }
 
+    // ---- v0.66: Frage des Fahrt-Assistenten zum Antippen ------------------
+
+    private const val FRAGE_KANAL_ID = "jarvis_fahrt_frage"
+    private const val FRAGE_ID = 3
+    const val EXTRA_ZIEL = "ziel"
+
+    /** Zeigt die Frage gross auf dem Handy. Grund (25.12.2026): Im Auto war die
+     *  Stimme nicht zu hoeren, und ein mitgehoertes Gespraech galt als "Nein" -
+     *  beide Male sah es so aus, als passiere gar nichts. Wirft nie. */
+    fun zeigeFrage(ctx: Context, frage: String, ziel: String) {
+        try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(
+                    NotificationChannel(FRAGE_KANAL_ID, "Frage im Auto", NotificationManager.IMPORTANCE_HIGH)
+                )
+            }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val start = PendingIntent.getActivity(
+                ctx, 1,
+                Intent(ctx, FahrtStartActivity::class.java)
+                    .putExtra(EXTRA_ZIEL, ziel)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                flags
+            )
+            val nein = PendingIntent.getBroadcast(
+                ctx, 2, Intent(ctx, FahrtNeinEmpfaenger::class.java), flags
+            )
+            val n = NotificationCompat.Builder(ctx, FRAGE_KANAL_ID)
+                .setContentTitle(frage)
+                .setContentText("Antippen startet die Navigation.")
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(start)
+                .addAction(0, "Navigation starten", start)
+                .addAction(0, "Nein", nein)
+                .setAutoCancel(true)
+                .setTimeoutAfter(Fahrt.ANZEIGE_MS)
+                .build()
+            nm.notify(FRAGE_ID, n)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun frageWeg(ctx: Context) {
+        try {
+            (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(FRAGE_ID)
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Oeffnet die Karten-App aus einer sichtbaren Activity heraus. */
+    fun oeffne(ctx: Context, ziel: String) {
+        val maps = Intent(Intent.ACTION_VIEW, Uri.parse(mapsUri(ziel)))
+            .setPackage("com.google.android.apps.maps")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(maps)
+        } catch (_: Exception) {
+            try {
+                ctx.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(geoUri(ziel)))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     /** Ab Android 10 darf eine App im Hintergrund nur mit der Berechtigung
      *  "Ueber anderen Apps einblenden" eine andere App oeffnen. */
     fun darfDirektStarten(ctx: Context): Boolean =
@@ -105,5 +176,25 @@ object Navigation {
             .setTimeoutAfter(120_000L)
             .build()
         nm.notify(BENACHRICHTIGUNG_ID, n)
+    }
+}
+
+/** v0.66: Knopf "Navigation starten". Unsichtbar, macht sofort wieder zu. */
+class FahrtStartActivity : android.app.Activity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        Fahrt.getippt = true
+        Navigation.frageWeg(this)
+        val ziel = intent?.getStringExtra(Navigation.EXTRA_ZIEL) ?: ""
+        if (ziel.isNotBlank()) Navigation.oeffne(this, ziel)
+        finish()
+    }
+}
+
+/** v0.66: Knopf "Nein". */
+class FahrtNeinEmpfaenger : android.content.BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        Fahrt.getippt = true
+        Navigation.frageWeg(ctx)
     }
 }
