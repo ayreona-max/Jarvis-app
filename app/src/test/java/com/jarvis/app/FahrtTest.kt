@@ -115,6 +115,24 @@ class FahrtTest {
     }
 
     @Test
+    fun rufVerfaellt() {
+        Fahrt.nimmRuf()
+        Fahrt.rufen(1_000L)
+        assertTrue(Fahrt.rufOffen(1_000L + Fahrt.RUF_GUELTIG_MS))
+        assertFalse(Fahrt.rufOffen(1_001L + Fahrt.RUF_GUELTIG_MS))
+        assertFalse(Fahrt.nimmRuf(1_001L + Fahrt.RUF_GUELTIG_MS))
+        assertFalse(Fahrt.rufOffen(1_000L))
+    }
+
+    @Test
+    fun zertifikatWirdRichtigGelesen() {
+        val b = RufActivity.hexZuBytes(RufActivity.LAUNCHER_ZERTIFIKAT)
+        assertEquals(32, b.size)
+        assertEquals(0xe0.toByte(), b[0])
+        assertEquals(0x34.toByte(), b[31])
+    }
+
+    @Test
     fun zielWorte() {
         assertEquals("zur Arbeit", Fahrt.zielWort(Fahrt.ART_ARBEIT))
         assertEquals("nach Hause", Fahrt.zielWort(Fahrt.ART_HEIM))

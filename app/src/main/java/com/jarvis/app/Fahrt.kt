@@ -104,17 +104,22 @@ object Fahrt {
 
     /** v0.69: Der Jarvis-Knopf wurde getippt - der Lausch-Thread soll sofort
      *  zuhoeren, ohne auf das Weckwort zu warten. */
-    @Volatile private var ruf = false
+    @Volatile private var rufSeit = 0L
 
-    fun rufen() { ruf = true }
+    /** v0.71: Ein Ruf verfaellt nach kurzer Zeit. Sonst ginge das Mikrofon
+     *  unerwartet auf, wenn der Dienst erst viel spaeter dazu kommt. */
+    const val RUF_GUELTIG_MS = 15_000L
 
-    fun rufOffen(): Boolean = ruf
+    fun rufen(jetztMs: Long = System.currentTimeMillis()) { rufSeit = jetztMs }
+
+    fun rufOffen(jetztMs: Long = System.currentTimeMillis()): Boolean =
+        rufSeit != 0L && jetztMs - rufSeit <= RUF_GUELTIG_MS
 
     /** Holt den Ruf ab (und loescht ihn). */
     @Synchronized
-    fun nimmRuf(): Boolean {
-        val r = ruf
-        ruf = false
+    fun nimmRuf(jetztMs: Long = System.currentTimeMillis()): Boolean {
+        val r = rufOffen(jetztMs)
+        rufSeit = 0L
         return r
     }
 
