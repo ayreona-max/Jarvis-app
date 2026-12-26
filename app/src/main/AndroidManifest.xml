@@ -64,6 +64,8 @@
              null, obwohl Maps vorhanden ist, und Navigation.kt faellt
              unnoetig auf den geo:-Rueckfall zurueck. -->
         <package android:name="com.google.android.apps.maps" />
+        <!-- v0.71: Signatur des Jarvis Launchers pruefen (RufActivity). -->
+        <package android:name="de.frank.jarvislauncher" />
         <!-- v0.63: Bestaetigung "Ja, Master." ueber die System-Sprachausgabe.
              Android 11+ zeigt der App die TTS-Engine nur mit diesem Eintrag. -->
         <intent>
@@ -152,6 +154,19 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
+        <!-- v0.71: Der Jarvis Launcher ruft Jarvis (sofort zuhoeren). Prueft
+             selbst Paketname und Signatur des Aufrufers, siehe Ruf.kt. -->
+        <activity
+            android:name=".RufActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.jarvis.app.ZUHOEREN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name=".FahrtNeinEmpfaenger"
             android:exported="false" />

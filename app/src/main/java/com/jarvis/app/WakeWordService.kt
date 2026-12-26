@@ -162,6 +162,14 @@ class WakeWordService : Service() {
         /** Einstellung (v0.42): Nachfass-Fenster an/aus, Standard an. */
         const val PREF_NACHFASS_AN = "nachfass_an"
 
+        /** v0.71: Dienst nur fuer EINEN Ruf aus dem Launcher starten (siehe
+         *  RufActivity), weil "Hey Jarvis" ausgeschaltet ist. */
+        const val EXTRA_NUR_RUF = "nur_ruf"
+
+        /** Laeuft der Dienst gerade (in diesem Prozess)? */
+        @Volatile var laeuft = false
+            private set
+
         fun nachfassAn(ctx: Context): Boolean =
             ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
                 .getBoolean(PREF_NACHFASS_AN, true)
@@ -183,6 +191,8 @@ class WakeWordService : Service() {
     }
 
     @Volatile private var aktiv = false
+    /** v0.71: true = nur eine Frage beantworten, danach beenden. */
+    @Volatile private var nurRuf = false
     // Gesetzt, wenn der Server die letzte Aufnahme als Fehlalarm verworfen hat
     // (kein "Jarvis" gehoert). Dann geht KEIN Nachfass-Fenster auf.
     /** Der Server hat auf ein reines "Hallo Jarvis" mit "Ja, ich hoere"
@@ -344,9 +354,14 @@ class WakeWordService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val ruf = intent?.getBooleanExtra(EXTRA_NUR_RUF, false) ?: false
+        // Ein normaler Start ("Hey Jarvis" an) hebt den Einmal-Betrieb auf,
+        // ein Ruf macht aus dem Dauerbetrieb aber nie einen Einmal-Betrieb.
+        if (!ruf) nurRuf = false else if (!aktiv) nurRuf = true
         starteVordergrund()
         starteLauschen()
-        return START_STICKY
+        if (aktiv && !nurRuf && postfachThread == null) starteNachsehen()
+        return if (nurRuf) START_NOT_STICKY else START_STICKY
     }
 
     private fun starteVordergrund() {
@@ -424,13 +439,20 @@ class WakeWordService : Service() {
         } catch (_: Exception) {
         }
         aktiv = true
+        laeuft = true
         halteCpuWach()
         starteHerzschlag()
-        starteNachsehen()
+        // Das Postfach holt nur der Dauerbetrieb ab (onStartCommand): Im
+        // Einmal-Betrieb soll das Handy dem Tablet keine Meldung wegnehmen.
         lauschThread = thread {
             try {
-                selbsttest()
+                if (!nurRuf) selbsttest()
                 while (aktiv) {
+                    // v0.71: Einmal-Betrieb und kein Ruf (mehr) offen -> fertig.
+                    if (nurRuf && !Fahrt.rufOffen()) {
+                        stopSelf()
+                        break
+                    }
                     // v0.64: Fahrt-Assistent. Vor der Pause-Pruefung, weil
                     // das Auto ja gerade NICHT zu Hause steht.
                     if (Fahrt.offen()) {
@@ -439,7 +461,8 @@ class WakeWordService : Service() {
                         continue
                     }
                     // v0.65: Eine andere App nimmt auf - Mikrofon in Ruhe lassen.
-                    if (Fremdaufnahme.pausieren()) {
+                    // Ein bewusster Ruf (Knopf) geht aber vor (v0.71).
+                    if (Fremdaufnahme.pausieren() && !Fahrt.rufOffen()) {
                         meldeStatus("Pausiert - eine andere App nimmt gerade auf.")
                         Thread.sleep(1000)
                         continue
@@ -478,7 +501,7 @@ class WakeWordService : Service() {
                     // gesprochenen Wort bleiben damit unangetastet.
                     Standort.anstossen(this)
                     ton(ToneGenerator.TONE_PROP_BEEP)
-                    var frage = nimmFrageAufAusStrom()
+                    var frage = nimmFrageAufAusStrom(gerufen)
                     if (frage == null || frage.length() <= 0) {
                         meldeStatus("Keine Frage gehört – ich lausche weiter.")
                     }
@@ -508,12 +531,17 @@ class WakeWordService : Service() {
                     // Weckwort-Gegenprobe gesendet (quelle=nachfass), danach
                     // darf wie gewohnt EIN Nachfass-Fenster folgen.
                     var folgeNachGruss = false
+                    // v0.71: Nach einem Knopfdruck faellt kein "Jarvis" in der
+                    // Aufnahme - ohne diesen Merker verwirft der Server sie als
+                    // Fehlalarm (Gegenprobe bei quelle=weckwort).
+                    var ohneWeckwort = gerufen
                     while (aktiv && frage != null && frage.length() > 0) {
                         ton(ToneGenerator.TONE_PROP_ACK)
                         meldeStatus("Frage aufgenommen, sende an Jarvis …")
                         fehlalarm = false
                         zuhoeren = false
-                        frageJarvis(frage, ausNachfass)
+                        frageJarvis(frage, ausNachfass, ohneWeckwort)
+                        ohneWeckwort = false
                         val hattePlatz = !ausNachfass || folgeNachGruss
                         folgeNachGruss = false
                         frage = when {
@@ -647,6 +675,8 @@ class WakeWordService : Service() {
                 if (!aktiv) return false
                 // v0.65: Andere App nimmt auf -> Mikrofon sofort freigeben.
                 if (Fremdaufnahme.pausieren()) return false
+                // v0.71: Knopf getippt -> sofort abbrechen statt erst nach ~2,5 s.
+                if (Fahrt.rufOffen()) return false
                 // Verstaerkung (v0.51) direkt nach dem Lesen: alles Weitere -
                 // Vorlauf, Erkennung, Pegel - sieht das lautere Signal. Den
                 // rohen Pegel merken wir uns fuer die Anzeige, damit sichtbar
@@ -777,8 +807,14 @@ class WakeWordService : Service() {
      * wuerde das Weckwort selbst die Stille-Uhr starten und die Aufnahme
      * abbrechen, waehrend nach dem Zuruf noch ueberlegt wird.
      */
-    private fun nimmFrageAufAusStrom(): File? =
-        aufnehmenAusStrom(vorlaufLesen(), weckwortAlleinMs = WECKWORT_ALLEIN_MS, bestaetigen = true)
+    private fun nimmFrageAufAusStrom(gerufen: Boolean = false): File? =
+        // v0.71: Nach einem Knopfdruck gibt es kein Weckwort, das allein
+        // gesendet werden koennte - stattdessen in Ruhe auf die Frage warten.
+        if (gerufen) aufnehmenAusStrom(
+            vorlaufLesen(), bestaetigen = true,
+            ohneSpracheEndeMs = Bestaetigung.OHNE_SPRACHE_NACH_MS
+        )
+        else aufnehmenAusStrom(vorlaufLesen(), weckwortAlleinMs = WECKWORT_ALLEIN_MS, bestaetigen = true)
 
     /**
      * Der eigentliche Aufnahme-Vorgang auf dem schon offenen Mikrofon.
@@ -795,6 +831,9 @@ class WakeWordService : Service() {
         /** true (nur beim Weckwort): Kommt nach dem Zuruf kurz keine weitere
          *  Sprache, sagt die App "Ja, Master." (siehe Bestaetigung). */
         bestaetigen: Boolean = false,
+        /** > 0 (Knopfdruck): Kommt so lange keine Sprache, endet die Aufnahme,
+         *  ohne dass etwas gesendet wird. */
+        ohneSpracheEndeMs: Int = 0,
     ): File? {
         val rec = audioRecord ?: return null
         val datei = File(cacheDir, "wake_frage.wav")
@@ -896,6 +935,9 @@ class WakeWordService : Service() {
                         gesprochen = true
                         break
                     }
+                } else if (ohneSpracheEndeMs > 0) {
+                    ohneSprachMs += 80
+                    if (ohneSprachMs >= ohneSpracheEndeMs) break
                 }
             }
             if (!gesprochen) return null
@@ -1030,7 +1072,9 @@ class WakeWordService : Service() {
 
     /** Schickt die Aufnahme an /assistant - gleiche Retry-/Idempotenz-Logik
      *  wie der Sprechen-Knopf in der App. */
-    private fun frageJarvis(audio: File, ausNachfass: Boolean = false) {
+    private fun frageJarvis(audio: File, ausNachfass: Boolean = false, ohneWeckwort: Boolean = false) {
+        // "nachfass" = der Server erwartet kein "Jarvis" in der Aufnahme.
+        val quelle = if (ausNachfass || ohneWeckwort) "nachfass" else "weckwort"
         val prefs = getSharedPreferences("jarvis", Context.MODE_PRIVATE)
         val base = (prefs.getString("url", "") ?: "").trim().trimEnd('/')
         val key = prefs.getString("key", "") ?: ""
@@ -1055,7 +1099,7 @@ class WakeWordService : Service() {
                 stillBeiUnverstanden = ausNachfass,
                 // Der Server prueft bei "weckwort", ob in der Aufnahme wirklich
                 // "Jarvis" vorkommt (Gegenprobe gegen Fehlalarme).
-                quelle = if (ausNachfass) "nachfass" else "weckwort",
+                quelle = quelle,
                 onFehlalarm = { fehlalarm = true },
                 onZuhoeren = { zuhoeren = true },
                 standort = ort,
@@ -1075,7 +1119,7 @@ class WakeWordService : Service() {
                 val bauer = MultipartBody.Builder().setType(MultipartBody.FORM)
                     .addFormDataPart("key", key)
                     .addFormDataPart("request_id", requestId)
-                    .addFormDataPart("quelle", if (ausNachfass) "nachfass" else "weckwort")
+                    .addFormDataPart("quelle", quelle)
                 if (e2e) bauer.addFormDataPart("e2e", "1")
                 // Auch der Rueckfall-Weg schickt den Ort mit - sonst waeren die
                 // Empfehlungen ausgerechnet dann ortlos, wenn der Strom klemmt.
@@ -1264,6 +1308,7 @@ class WakeWordService : Service() {
 
     override fun onDestroy() {
         aktiv = false
+        laeuft = false
         meldeStatus("Dienst beendet.", ueberschreibeFehler = false)
         gibCpuFrei()
         gibMikrofonFrei()
