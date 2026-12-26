@@ -96,17 +96,22 @@ class FahrtTest {
     }
 
     @Test
-    fun fragtBeiUnklaremGenauEinmalNach() {
-        assertTrue(Fahrt.nochmalFragen(1, "unklar", getippt = false))
-        assertTrue(Fahrt.nochmalFragen(1, "", getippt = false))
-        assertFalse(Fahrt.nochmalFragen(2, "unklar", getippt = false))
+    fun knopfNurBeimGewaehltenAutoUndBeiAnSchalter() {
+        assertTrue(Fahrt.istDasAuto(true, "AA:BB", "AA:BB"))
+        assertTrue(Fahrt.istDasAuto(true, "aa:bb", "AA:BB"))
+        assertFalse(Fahrt.istDasAuto(false, "AA:BB", "AA:BB"))
+        assertFalse(Fahrt.istDasAuto(true, "", "AA:BB"))
+        assertFalse(Fahrt.istDasAuto(true, "AA:BB", "CC:DD"))
     }
 
     @Test
-    fun klareAntwortOderTippenBeendetDieFrage() {
-        assertFalse(Fahrt.nochmalFragen(1, "ja", getippt = false))
-        assertFalse(Fahrt.nochmalFragen(1, "nein", getippt = false))
-        assertFalse(Fahrt.nochmalFragen(1, "unklar", getippt = true))
+    fun rufWirdEinmalAbgeholt() {
+        Fahrt.nimmRuf()
+        assertFalse(Fahrt.rufOffen())
+        Fahrt.rufen()
+        assertTrue(Fahrt.rufOffen())
+        assertTrue(Fahrt.nimmRuf())
+        assertFalse(Fahrt.nimmRuf())
     }
 
     @Test

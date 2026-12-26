@@ -183,8 +183,8 @@ object Navigation {
 class FahrtStartActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        Fahrt.getippt = true
         Navigation.frageWeg(this)
+        FahrtKnopf.popupWeg(this)
         val ziel = intent?.getStringExtra(Navigation.EXTRA_ZIEL) ?: ""
         if (ziel.isNotBlank()) Navigation.oeffne(this, ziel)
         finish()
@@ -194,7 +194,7 @@ class FahrtStartActivity : android.app.Activity() {
 /** v0.66: Knopf "Nein". */
 class FahrtNeinEmpfaenger : android.content.BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        Fahrt.getippt = true
         Navigation.frageWeg(ctx)
+        FahrtKnopf.popupWeg(ctx)
     }
 }

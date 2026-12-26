@@ -398,7 +398,10 @@ class WakeWordService : Service() {
         try {
             val e = Fahrt.Empfaenger()
             ContextCompat.registerReceiver(
-                this, e, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED),
+                this, e,
+                IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED).apply {
+                    addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+                },
                 ContextCompat.RECEIVER_EXPORTED
             )
             fahrtEmpfaenger = e
@@ -441,27 +444,31 @@ class WakeWordService : Service() {
                         Thread.sleep(1000)
                         continue
                     }
+                    // v0.69: Jarvis-Knopf im Auto getippt - sofort zuhoeren, ohne
+                    // Weckwort und auch dann, wenn das Weckwort gerade pausiert.
+                    val gerufen = Fahrt.nimmRuf()
                     // v0.62: Nur zu Hause lauschen - draussen pausiert das
                     // Weckwort, das Postfach wird weiter abgeholt.
-                    if (Zuhause.sollPausieren(this)) {
+                    if (!gerufen && Zuhause.sollPausieren(this)) {
                         meldeStatus("Pausiert - nicht zu Hause (" +
                             Zuhause.entfernungAnzeige().ifEmpty { "?" } + " entfernt). " +
-                            "Die Taste Sprechen geht weiter.")
-                        Thread.sleep(5000)
+                            "Die Taste Sprechen und der Jarvis-Knopf im Auto gehen weiter.")
+                        schlafeBisRuf(5000)
                         continue
                     }
-                    if (!lauscheBisWeckwort()) {
+                    if (!lauscheBisWeckwort(gerufen)) {
                         // Mikrofon-Aussetzer (z. B. andere App hatte es kurz):
                         // kurz warten und erneut versuchen statt still
                         // aufzugeben, waehrend die Benachrichtigung weiter
                         // "Jarvis lauscht" behauptet.
-                        if (aktiv && !Fahrt.offen()) Thread.sleep(3000)
+                        if (aktiv && !Fahrt.offen() && !Fahrt.rufOffen()) Thread.sleep(3000)
                         continue
                     }
                     // Weckwort erkannt: Mikrofon ist freigegeben, dann der
                     // bewaehrte Frage-/Antwort-Ablauf (unveraendert aus der
                     // Porcupine-Zeit).
-                    meldeStatus("Weckwort erkannt – ich höre Ihre Frage …")
+                    meldeStatus(if (gerufen) "Jarvis-Knopf getippt – ich höre Ihre Frage …"
+                        else "Weckwort erkannt – ich höre Ihre Frage …")
                     // JETZT den Ort bestimmen, nicht erst beim Senden (v0.31):
                     // Der Vorgang laeuft im Hintergrund, waehrend gesprochen
                     // wird - eine Frage dauert typischerweise drei bis acht
@@ -581,7 +588,7 @@ class WakeWordService : Service() {
      * Lauscht blockierend, bis das Weckwort faellt (true) oder der Dienst
      * gestoppt wird bzw. das Mikrofon nicht verfuegbar ist (false).
      */
-    private fun lauscheBisWeckwort(): Boolean {
+    private fun lauscheBisWeckwort(sofort: Boolean = false): Boolean {
         val eng = engine ?: return false
         val minPuffer = AudioRecord.getMinBufferSize(
             SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
@@ -622,6 +629,11 @@ class WakeWordService : Service() {
         var erkannt = false
         vorlaufLeeren()
         try {
+            // v0.69: Jarvis-Knopf - Mikrofon offen lassen, Frage folgt sofort.
+            if (sofort) {
+                erkannt = true
+                return true
+            }
             while (aktiv) {
                 var gelesen = 0
                 while (aktiv && gelesen < block.size) {
@@ -675,7 +687,7 @@ class WakeWordService : Service() {
                     // aeussere Schleife zeigt "Pausiert" und wartet.
                     if (Zuhause.sollPausieren(this)) return false
                     // v0.64: Fahrt-Assistent wartet auf das Mikrofon.
-                    if (Fahrt.offen()) return false
+                    if (Fahrt.offen() || Fahrt.rufOffen()) return false
                     meldeStatus("Lauscht … Wert " + String.format("%.2f", maxScore) +
                         " | Mikro-Pegel $maxRoh → $maxPegel (${Mikrofon.faktorText(faktor)})" +
                         " | Selbsttest $selbsttestErgebnis" +
@@ -1120,12 +1132,22 @@ class WakeWordService : Service() {
         }
     }
 
+    /** Schlaeft hoechstens [ms], bricht aber sofort ab, wenn der Jarvis-Knopf
+     *  getippt wurde oder eine Fahrt-Anfrage vorliegt. */
+    private fun schlafeBisRuf(ms: Long) {
+        var rest = ms
+        while (aktiv && rest > 0 && !Fahrt.rufOffen() && !Fahrt.offen()) {
+            Thread.sleep(200)
+            rest -= 200
+        }
+    }
+
     /**
-     * v0.64: Fahrt-Assistent. Laeuft im Lausch-Thread, wenn kein Mikrofon offen
-     * ist. Ablauf: Server fragen, ob gefragt werden soll -> Frage sprechen ->
-     * Antwort aufnehmen -> Server wertet Ja/Nein aus -> bei Ja Navigation.
-     * Jeder Fehler bleibt still (nur Statuszeile): Im Auto soll Jarvis nie
-     * dazwischenreden, wenn etwas nicht klappt.
+     * v0.64/v0.69: Fahrt-Assistent. Laeuft im Lausch-Thread, wenn kein Mikrofon
+     * offen ist. Ablauf: Server fragen, ob gefragt werden soll (Wochenende,
+     * Urlaub, "heute nicht") -> Pop-up mit "Navigation starten" zeigen. Es wird
+     * nicht mehr gesprochen und nicht zugehoert. Jeder Fehler bleibt still
+     * (nur Statuszeile): Im Auto soll Jarvis nie dazwischenreden.
      */
     private fun fahrtAblauf() {
         val (art, seitMs) = Fahrt.nimm() ?: return
@@ -1138,16 +1160,16 @@ class WakeWordService : Service() {
             meldeStatus("Fahrt-Assistent: Ziel fehlt (Arbeitsadresse bzw. Hier ist zuhause).")
             return
         }
-        // Dem Ton im Auto einen Moment geben, bis die Verbindung steht.
+        // Dem Handy einen Moment geben, bis die Verbindung steht.
         val warten = Fahrt.VERZOEGERUNG_MS - (System.currentTimeMillis() - seitMs)
         if (warten > 0) try { Thread.sleep(warten) } catch (_: InterruptedException) { return }
         if (!aktiv) return
 
         try {
-            // 1. Soll gefragt werden? (Wochenende, Urlaub, "heute nicht" prueft der Server.)
+            // Soll gefragt werden? (Wochenende, Urlaub, "heute nicht" prueft der Server.)
             val frage = client.newCall(
                 Request.Builder()
-                    .url("$base/fahrt/frage?art=$art")
+                    .url("$base/fahrt/frage?art=$art&ton=0")
                     .addHeader("X-Key", key)
                     .addHeader("ngrok-skip-browser-warning", "true")
                     .get().build()
@@ -1163,102 +1185,14 @@ class WakeWordService : Service() {
                 return
             }
             Fahrt.merkeGefragt(this, art)
-
-            // 2. Frage anzeigen (v0.66) UND sprechen. Die Anzeige bleibt stehen,
-            // auch wenn im Auto nichts zu hoeren war oder das Radio dazwischenredet.
-            val text = frage.optString("text")
-            val b64 = if (frage.isNull("audio_base64")) "" else frage.optString("audio_base64", "")
-            Fahrt.getippt = false
+            val text = frage.optString("text").ifBlank { "Fährst du ${Fahrt.zielWort(art)}?" }
+            // Pop-up ueber anderen Apps; die Benachrichtigung bleibt als Rueckfall
+            // (zum Beispiel, wenn "Ueber anderen Apps einblenden" fehlt).
             Navigation.zeigeFrage(this, text, ziel)
-            // Musik vom Handy anhalten, solange gefragt und zugehoert wird -
-            // sonst uebertoent sie die Frage und landet in der Antwort.
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val fokus = android.media.AudioFocusRequest
-                .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(AudioAus.attribute())
-                .setOnAudioFocusChangeListener { }
-                .build()
-            var antwort = ""
-            try {
-                am.requestAudioFocus(fokus)
-                var versuch = 0
-                do {
-                    versuch++
-                    meldeStatus("Fahrt-Assistent: $text (Versuch $versuch)")
-                    antwort = fahrtFrageUndAntwort(base, key, text, b64) ?: return
-                } while (aktiv && Fahrt.nochmalFragen(versuch, antwort, Fahrt.getippt))
-            } finally {
-                am.abandonAudioFocusRequest(fokus)
-            }
-
-            // 5. Ergebnis. Getippt geht vor gesprochen.
-            when {
-                Fahrt.getippt -> meldeStatus("Fahrt-Assistent: auf dem Handy beantwortet.")
-                antwort == "ja" -> {
-                    Navigation.frageWeg(this)
-                    meldeStatus("Fahrt-Assistent: Ja - Navigation ${Fahrt.zielWort(art)}.")
-                    if (Bestaetigung.spiele("Okay, Navigation ${Fahrt.zielWort(art)}.")) {
-                        val bis = System.currentTimeMillis() + 4000
-                        while (Bestaetigung.laeuft() && System.currentTimeMillis() < bis) Thread.sleep(50)
-                    }
-                    Navigation.starten(this, ziel, direkt = true)
-                }
-                // Die Anzeige bleibt stehen: ein "Nein" kann auch aus dem Radio kommen.
-                antwort == "nein" -> meldeStatus("Fahrt-Assistent: Nein - keine Navigation.")
-                else -> meldeStatus("Fahrt-Assistent: nichts Klares gehört - Frage steht auf dem Handy.")
-            }
+            FahrtKnopf.zeigePopup(this, text, ziel)
+            meldeStatus("Fahrt-Assistent: $text (Pop-up ${if (FahrtKnopf.darf(this)) "gezeigt" else "nicht erlaubt - nur Benachrichtigung"})")
         } catch (e: Exception) {
             meldeStatus("Fahrt-Assistent: Fehler $e")
-        }
-    }
-
-    /**
-     * v0.66: Einmal fragen und zuhoeren. "ja" / "nein" / "unklar", "" wenn nichts
-     * zu hoeren war oder die Auswertung scheiterte, null wenn der Dienst endet.
-     */
-    private fun fahrtFrageUndAntwort(base: String, key: String, text: String, b64: String): String? {
-        // 3. Jarvis' Stimme vom Server, sonst die System-Stimme.
-        if (b64.isNotEmpty()) {
-            spieleAntwort(b64)
-        } else if (Bestaetigung.spiele(text)) {
-            val bis = System.currentTimeMillis() + 5000
-            while (Bestaetigung.laeuft() && System.currentTimeMillis() < bis) Thread.sleep(50)
-            Thread.sleep(Bestaetigung.NACHKLANG_MS.toLong())
-        }
-        if (!aktiv) return null
-        if (Fahrt.getippt) return ""
-
-        // 4. Antwort aufnehmen (ohne Weckwort), der Server wertet aus.
-        val aufnahme = nachfassFenster(Fahrt.ANTWORT_FENSTER_MS)
-        if (!aktiv) return null
-        if (Fahrt.getippt || aufnahme == null || aufnahme.length() <= 0) return ""
-        return try {
-            val e2e = Krypto.aktiv(this)
-            val typ = (if (aufnahme.name.endsWith(".wav", ignoreCase = true))
-                "audio/wav" else "audio/mp4").toMediaType()
-            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-                .addFormDataPart("key", key)
-                .also { if (e2e) it.addFormDataPart("e2e", "1") }
-                .addFormDataPart(
-                    "audio", aufnahme.name,
-                    if (e2e) Krypto.verschluesselnRoh(this, aufnahme.readBytes()).toRequestBody(typ)
-                    else aufnahme.asRequestBody(typ)
-                )
-                .build()
-            client.newCall(
-                Request.Builder()
-                    .url("$base/fahrt/antwort")
-                    .addHeader("ngrok-skip-browser-warning", "true")
-                    .post(body).build()
-            ).execute().use { r ->
-                if (!r.isSuccessful) {
-                    meldeStatus("Fahrt-Assistent: Auswertung fehlgeschlagen (${r.code}).")
-                    ""
-                } else JSONObject(r.body?.string() ?: "{}").optString("antwort")
-            }
-        } catch (e: Exception) {
-            meldeStatus("Fahrt-Assistent: Fehler $e")
-            ""
         }
     }
 
