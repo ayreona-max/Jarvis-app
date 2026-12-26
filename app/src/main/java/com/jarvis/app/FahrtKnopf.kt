@@ -27,13 +27,13 @@ import android.widget.TextView
  *  - Pop-up: Frage mit "Navigation starten" und "Nein".
  *  - Jarvis-Knopf: kleiner runder Knopf, verschiebbar. Ein Tipp ruft Jarvis wie
  *    "Hey Jarvis" (Fahrt.rufen). Er verschwindet, wenn das Auto getrennt wird,
- *    spaetestens nach MAX_ANZEIGE_MS.
+ *    spaetestens nach 30 Minuten.
  *
  * Nicht am echten Auto getestet.
  */
 object FahrtKnopf {
     /** Sicherheitsnetz: Der Knopf verschwindet nach so langer Zeit von selbst. */
-    const val MAX_ANZEIGE_MS = 3 * 60 * 60_000L
+    const val MAX_ANZEIGE_MS = 30 * 60_000L
     /** So lange leuchtet der Knopf nach einem Tipp. */
     private const val LEUCHTEN_MS = 6_000L
 
