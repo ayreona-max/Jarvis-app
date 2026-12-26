@@ -409,6 +409,7 @@ class WakeWordService : Service() {
         }
         meldeStatus("Modelle geladen, starte Selbsttest …")
         Bestaetigung.vorbereiten(this)
+        Bestaetigung.aktualisieren(this, client)
         // v0.64: Fahrt-Assistent - auf die Bluetooth-Verbindung zum Auto hoeren.
         try {
             val e = Fahrt.Empfaenger()
@@ -557,6 +558,8 @@ class WakeWordService : Service() {
                         }
                         ausNachfass = true
                     }
+                    // v0.72: Vielleicht wurde gerade die Stimme gewechselt.
+                    Bestaetigung.aktualisieren(this, client)
                     // Puffer leeren, damit die eigene Aufnahme/Stimme keinen
                     // Fehlalarm hinterlaesst; danach lauscht die Schleife weiter.
                     engine?.reset()

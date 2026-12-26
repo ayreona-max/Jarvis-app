@@ -1137,6 +1137,8 @@ class MainActivity : AppCompatActivity() {
         // Beim Oeffnen der App gleich einen frischen Ort anstossen (v0.31) -
         // dann steht er schon bereit, wenn direkt danach etwas gefragt wird.
         Standort.anstossen(this)
+        // v0.72: "Ja, Master." in Jarvis' eigener Stimme bereitlegen.
+        Bestaetigung.aktualisieren(this, client)
         zeigeStandort()
         zeigePostfach()
     }
