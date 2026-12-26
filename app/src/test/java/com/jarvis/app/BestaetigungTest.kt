@@ -39,4 +39,11 @@ class BestaetigungTest {
         val entscheidungMs = (Bestaetigung.IGNORIERE_BLOECKE + Bestaetigung.BEOBACHTE_BLOECKE) * 80
         assertTrue(entscheidungMs < 1_200)
     }
+
+    @Test
+    fun fragtHoechstensEinmalProMinuteNach() {
+        assertTrue(Bestaetigung.sollPruefen(0L, 5L))
+        assertFalse(Bestaetigung.sollPruefen(1_000L, 60_999L))
+        assertTrue(Bestaetigung.sollPruefen(1_000L, 61_000L))
+    }
 }
