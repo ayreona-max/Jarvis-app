@@ -10,21 +10,25 @@ import java.time.LocalDateTime
 
 /**
  * v0.64: Fahrt-Assistent im Auto (Franks Wunsch 22.12.2026).
+ * v0.69: Statt der Sprachfrage ein Pop-up-Knopf (Franks Wunsch 26.12.2026).
  *
- * Verbindet sich das Handy mit dem Auto (Bluetooth), fragt Jarvis werktags
- * morgens "Faehrst du zur Arbeit?" und nachmittags "Faehrst du nach Hause?".
- * Bei "Ja" wird die Navigation gestartet (Google Maps).
+ * Verbindet sich das Handy mit dem Auto (Bluetooth), erscheint werktags
+ * morgens "Faehrst du zur Arbeit?" und nachmittags "Faehrst du nach Hause?"
+ * als Pop-up mit dem Knopf "Navigation starten" (Google Maps). Solange das
+ * Auto verbunden ist, bleibt ein kleiner Jarvis-Knopf am Bildschirmrand:
+ * ein Tipp ruft Jarvis wie "Hey Jarvis" (auch unterwegs, wo das Weckwort
+ * pausiert).
  *
  * Aufgeteilt:
  *  - HIER: der Ausloeser (Bluetooth-Verbindung), die Zeitfenster, die
  *    Entscheidung "jetzt fragen?" und der Merker "schon gefragt".
- *  - Server (/fahrt/frage, /fahrt/antwort): Urlaub, "heute nicht", die Frage
- *    als Ton, die Auswertung von Ja/Nein.
- *  - WakeWordService.fahrtAblauf(): Frage sprechen, zuhoeren, Ergebnis senden,
- *    Navigation starten.
+ *  - Server (/fahrt/frage): Urlaub, "heute nicht", der Fragetext.
+ *  - FahrtKnopf: Pop-up und Jarvis-Knopf ueber anderen Apps.
+ *  - WakeWordService.fahrtAblauf(): Server fragen, Pop-up zeigen.
  *
- * Nichts davon ist am echten Auto getestet. Besonders offen: Ob Android die
- * Navigation ohne Antippen starten laesst (siehe Navigation.starten).
+ * Nichts davon ist am echten Auto getestet. Die Anzeige ueber anderen Apps
+ * braucht die Berechtigung "Ueber anderen Apps einblenden"; ohne sie bleibt
+ * nur die antippbare Benachrichtigung (Navigation.zeigeFrage).
  */
 object Fahrt {
     const val PREF_AN = "fahrt_an"
@@ -43,16 +47,11 @@ object Fahrt {
     const val HEIM_AB = 13
     const val HEIM_BIS = 19
 
-    /** So lange nach der Bluetooth-Verbindung warten, bis der Ton im Auto
-     *  ankommt - sonst ist die Frage schon halb vorbei, wenn man sie hoert. */
-    const val VERZOEGERUNG_MS = 6_000L
+    /** Kurz nach der Bluetooth-Verbindung warten, bis das Handy bereit ist. */
+    const val VERZOEGERUNG_MS = 1_500L
     /** So lange darf eine Anfrage auf einen freien Dienst warten. */
     const val ANFRAGE_GUELTIG_MS = 90_000L
-    /** So lange wird auf die Antwort gewartet. */
-    const val ANTWORT_FENSTER_MS = 8_000
-    /** v0.66: So oft wird gefragt, wenn nichts Klares zu hoeren war. */
-    const val MAX_FRAGEN = 2
-    /** v0.66: So lange bleibt die Frage zum Antippen auf dem Handy stehen. */
+    /** So lange bleibt die Frage auf dem Handy stehen (Pop-up und Benachrichtigung). */
     const val ANZEIGE_MS = 5 * 60_000L
 
     // ---- reine Entscheidungen (ohne Android, mit Tests) -------------------
@@ -96,16 +95,28 @@ object Fahrt {
 
     fun zielWort(art: String): String = if (art == ART_ARBEIT) "zur Arbeit" else "nach Hause"
 
-    /** v0.66: Nochmal fragen? Nur wenn weder gesprochen noch getippt klar
-     *  geantwortet wurde und noch ein Versuch uebrig ist. */
-    fun nochmalFragen(versuch: Int, antwort: String, getippt: Boolean): Boolean =
-        !getippt && antwort != "ja" && antwort != "nein" && versuch < MAX_FRAGEN
+    /** v0.69: Ist das verbundene Geraet das gewaehlte Auto (Schalter an)? Dann
+     *  erscheint der kleine Jarvis-Knopf, unabhaengig von Tag und Uhrzeit. */
+    fun istDasAuto(an: Boolean, gewaehltesAuto: String, verbundenesGeraet: String): Boolean =
+        an && gewaehltesAuto.isNotEmpty() && gewaehltesAuto.equals(verbundenesGeraet, ignoreCase = true)
 
     // ---- Zustand ----------------------------------------------------------
 
-    /** v0.66: Frank hat die Frage auf dem Handy angetippt (Starten oder Nein).
-     *  Dann zaehlt nichts mehr, was das Mikrofon danach noch hoert. */
-    @Volatile var getippt = false
+    /** v0.69: Der Jarvis-Knopf wurde getippt - der Lausch-Thread soll sofort
+     *  zuhoeren, ohne auf das Weckwort zu warten. */
+    @Volatile private var ruf = false
+
+    fun rufen() { ruf = true }
+
+    fun rufOffen(): Boolean = ruf
+
+    /** Holt den Ruf ab (und loescht ihn). */
+    @Synchronized
+    fun nimmRuf(): Boolean {
+        val r = ruf
+        ruf = false
+        return r
+    }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
 
@@ -138,6 +149,8 @@ object Fahrt {
             val p = prefs(ctx)
             val art = art(jetzt.dayOfWeek, jetzt.hour)
             val kennungJetzt = if (art != null) kennung(jetzt.toLocalDate().toString(), art) else ""
+            val gewaehlt = p.getString(PREF_AUTO_ADRESSE, "") ?: ""
+            if (istDasAuto(an(ctx), gewaehlt, adresse)) FahrtKnopf.zeigeKnopf(ctx)
             val ok = sollFragen(
                 an = an(ctx),
                 gewaehltesAuto = p.getString(PREF_AUTO_ADRESSE, "") ?: "",
@@ -166,13 +179,26 @@ object Fahrt {
 
     fun arbeitsadresse(ctx: Context): String = prefs(ctx).getString(PREF_ARBEIT, "") ?: ""
 
+    /** Das Auto wurde getrennt: Pop-up und Jarvis-Knopf verschwinden. Wirft nie. */
+    fun beiTrennung(ctx: Context, adresse: String) {
+        try {
+            val gewaehlt = prefs(ctx).getString(PREF_AUTO_ADRESSE, "") ?: ""
+            if (gewaehlt.isNotEmpty() && gewaehlt.equals(adresse, ignoreCase = true)) {
+                FahrtKnopf.alleWeg(ctx)
+                Navigation.frageWeg(ctx)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     /** Empfaenger fuer die Bluetooth-Verbindung (im Dienst angemeldet). */
     class Empfaenger : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
-            if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED) return
-            val geraet = Fahrt.geraetAus(intent)
-            val adresse = geraet?.address ?: return
-            Fahrt.beiVerbindung(ctx, adresse)
+            val adresse = Fahrt.geraetAus(intent)?.address ?: return
+            when (intent.action) {
+                BluetoothDevice.ACTION_ACL_CONNECTED -> Fahrt.beiVerbindung(ctx, adresse)
+                BluetoothDevice.ACTION_ACL_DISCONNECTED -> Fahrt.beiTrennung(ctx, adresse)
+            }
         }
     }
 
@@ -193,7 +219,7 @@ object Fahrt {
         teile += if (auto.isEmpty()) "Auto: noch keins gewählt" else "Auto: $auto"
         teile += if (arbeitsadresse(ctx).isBlank()) "Arbeitsadresse fehlt" else "Arbeitsadresse gesetzt"
         teile += if (Zuhause.gesetzt(ctx)) "Zuhause gesetzt" else "Zuhause fehlt (Hier ist zuhause)"
-        teile += if (Navigation.darfDirektStarten(ctx)) "Direktstart erlaubt" else "Direktstart nicht erlaubt (nur Antippen)"
+        teile += if (FahrtKnopf.darf(ctx)) "Pop-up erlaubt" else "Pop-up nicht erlaubt (nur Benachrichtigung)"
         return teile.joinToString(" · ")
     }
 }
