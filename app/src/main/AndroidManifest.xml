@@ -183,6 +183,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- v0.73: Auskunft fuer den Jarvis Launcher. Prueft selbst Paketname
+             und Signatur des Aufrufers, siehe LauncherStand.kt. -->
+        <provider
+            android:name=".LauncherProvider"
+            android:authorities="com.jarvis.app.launcher"
+            android:exported="true" />
         <!-- Stellt der System-Kamera eine sichere Ziel-Datei fuer das Foto
              bereit (volle Aufloesung statt Mini-Vorschaubild). -->
         <provider

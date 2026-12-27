@@ -502,6 +502,7 @@ class WakeWordService : Service() {
                     // gesprochenen Wort bleiben damit unangetastet.
                     Standort.anstossen(this)
                     ton(ToneGenerator.TONE_PROP_BEEP)
+                    LauncherStand.setze(LauncherStand.HOERT)
                     var frage = nimmFrageAufAusStrom(gerufen)
                     if (frage == null || frage.length() <= 0) {
                         meldeStatus("Keine Frage gehört – ich lausche weiter.")
@@ -539,12 +540,15 @@ class WakeWordService : Service() {
                     while (aktiv && frage != null && frage.length() > 0) {
                         ton(ToneGenerator.TONE_PROP_ACK)
                         meldeStatus("Frage aufgenommen, sende an Jarvis …")
+                        LauncherStand.setze(LauncherStand.DENKT)
                         fehlalarm = false
                         zuhoeren = false
                         frageJarvis(frage, ausNachfass, ohneWeckwort)
                         ohneWeckwort = false
                         val hattePlatz = !ausNachfass || folgeNachGruss
                         folgeNachGruss = false
+                        if (!fehlalarm && (zuhoeren || (hattePlatz && nachfassAn(this))))
+                            LauncherStand.setze(LauncherStand.HOERT)
                         frage = when {
                             !aktiv || fehlalarm -> null
                             zuhoeren -> {
@@ -558,6 +562,7 @@ class WakeWordService : Service() {
                         }
                         ausNachfass = true
                     }
+                    LauncherStand.setze(LauncherStand.RUHE)
                     // v0.72: Vielleicht wurde gerade die Stimme gewechselt.
                     Bestaetigung.aktualisieren(this, client)
                     // Puffer leeren, damit die eigene Aufnahme/Stimme keinen
@@ -566,6 +571,7 @@ class WakeWordService : Service() {
                 }
             } finally {
                 gibMikrofonFrei()
+                LauncherStand.setze(LauncherStand.RUHE)
             }
         }
     }

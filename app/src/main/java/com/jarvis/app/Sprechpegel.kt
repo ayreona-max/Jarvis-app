@@ -19,6 +19,7 @@ object Sprechpegel {
      *  noch 500 ms im Sprechmodus (Luecken zwischen zwei Saetzen). */
     fun setzeSpielt(an: Boolean) {
         spieltBis = if (an) Long.MAX_VALUE else SystemClock.uptimeMillis() + 500L
+        LauncherStand.ton(an)
     }
 
     fun spielt(jetztMs: Long = SystemClock.uptimeMillis()): Boolean = jetztMs < spieltBis

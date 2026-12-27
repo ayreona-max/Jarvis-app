@@ -155,7 +155,10 @@ object Fahrt {
             val art = art(jetzt.dayOfWeek, jetzt.hour)
             val kennungJetzt = if (art != null) kennung(jetzt.toLocalDate().toString(), art) else ""
             val gewaehlt = p.getString(PREF_AUTO_ADRESSE, "") ?: ""
-            if (istDasAuto(an(ctx), gewaehlt, adresse)) FahrtKnopf.zeigeKnopf(ctx)
+            if (istDasAuto(an(ctx), gewaehlt, adresse)) {
+                FahrtKnopf.zeigeKnopf(ctx)
+                LauncherStand.melde()
+            }
             val ok = sollFragen(
                 an = an(ctx),
                 gewaehltesAuto = p.getString(PREF_AUTO_ADRESSE, "") ?: "",
@@ -191,6 +194,7 @@ object Fahrt {
             if (gewaehlt.isNotEmpty() && gewaehlt.equals(adresse, ignoreCase = true)) {
                 FahrtKnopf.alleWeg(ctx)
                 Navigation.frageWeg(ctx)
+                LauncherStand.melde()
             }
         } catch (_: Exception) {
         }
