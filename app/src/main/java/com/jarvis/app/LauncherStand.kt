@@ -269,6 +269,10 @@ class LauncherProvider : ContentProvider() {
                 }
                 "uebersicht" -> Bundle().apply { putString("json", LauncherStand.uebersicht(ctx)) }
                 "bild" -> LauncherStand.kamerabild(ctx, arg)
+                // v0.77: Arbeitsadresse aus den Einstellungen des Fahrt-Assistenten
+                "arbeit" -> Bundle().apply {
+                    putString("uri", Fahrt.ziel(Fahrt.ART_ARBEIT, Fahrt.arbeitsadresse(ctx), null)?.let { Navigation.mapsUri(it) })
+                }
                 "heim" -> Bundle().apply { putString("uri", Zuhause.zielText(ctx)?.let { Navigation.mapsUri(it) }) }
                 else -> null
             }
