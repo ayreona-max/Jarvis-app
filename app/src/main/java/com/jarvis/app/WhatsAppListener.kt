@@ -115,11 +115,13 @@ class WhatsAppListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        MeldungsZaehler.dienstDa = true
         baldZaehlen()
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        MeldungsZaehler.dienstDa = false
         handler.removeCallbacks(zaehlen)
         MeldungsZaehler.leere()
     }
