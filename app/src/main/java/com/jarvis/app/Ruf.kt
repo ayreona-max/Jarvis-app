@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -70,14 +69,7 @@ class RufActivity : Activity() {
     }
 
     private fun vomLauncher(): Boolean {
-        if (callingPackage != LAUNCHER || Build.VERSION.SDK_INT < 28) return false
-        return try {
-            packageManager.hasSigningCertificate(
-                LAUNCHER, hexZuBytes(LAUNCHER_ZERTIFIKAT), PackageManager.CERT_INPUT_SHA256
-            )
-        } catch (_: Exception) {
-            false
-        }
+        return LauncherPruefung.echt(this, callingPackage)
     }
 
     /** Mikrofon erlaubt und Zugangsdaten da? Sonst hilft nur die App selbst. */
