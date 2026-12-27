@@ -13,13 +13,20 @@ import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.util.Base64
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.FileNotFoundException
+import java.io.OutputStream
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * v0.73: Was der Jarvis Launcher (Franks Startbildschirm) von Jarvis wissen
@@ -130,6 +137,55 @@ object LauncherStand {
         null
     }
 
+    /** v0.76: Bildgroesse, Bilder je Sekunde und Guete des Kamerastroms. Im
+     *  Mobilfunk kleiner, damit es fluessig bleibt und Daten spart. */
+    class Strom(val breite: Int, val bilder: Int, val guete: Int)
+
+    fun stromWahl(gross: Boolean, getaktet: Boolean): Strom = when {
+        gross && getaktet -> Strom(640, 10, 50)
+        gross -> Strom(960, 15, 65)
+        getaktet -> Strom(480, 8, 45)
+        else -> Strom(640, 12, 60)
+    }
+
+    /**
+     * Leitet den Kamerastrom vom Server in [ziel] um: je Bild erst die Laenge
+     * (4 Bytes), dann das JPEG. Endet, wenn der Launcher die Leitung schliesst,
+     * der Server aufhoert oder das Netz abbricht. Laeuft im eigenen Thread.
+     */
+    fun leiteStrom(ctx: Context, gross: Boolean, ziel: OutputStream) {
+        try {
+            DataOutputStream(BufferedOutputStream(ziel, 65_536)).use { aus ->
+                val p = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
+                val key = p.getString("key", "") ?: ""
+                val w = stromWahl(gross, getaktet(ctx))
+                val url = ((p.getString("url", "") ?: "").trim().trimEnd('/') + "/drucker/strom").toHttpUrlOrNull()
+                    ?.newBuilder()?.addQueryParameter("breite", w.breite.toString())
+                    ?.addQueryParameter("bilder", w.bilder.toString())
+                    ?.addQueryParameter("guete", w.guete.toString())?.build()
+                if (url == null || key.isEmpty()) return
+                client.newCall(
+                    Request.Builder().url(url).addHeader("X-Key", key)
+                        .addHeader("ngrok-skip-browser-warning", "true").get().build()
+                ).execute().use { r ->
+                    if (!r.isSuccessful) return
+                    val quelle = r.body?.source() ?: return
+                    while (true) {
+                        val zeile = quelle.readUtf8Line() ?: break
+                        if (zeile.isBlank()) continue
+                        val jpeg = Base64.decode(JSONObject(zeile).optString("jpeg", ""), Base64.DEFAULT)
+                        if (jpeg.isEmpty() || jpeg.size > BILD_MAX_BYTES) continue
+                        aus.writeInt(jpeg.size)
+                        aus.write(jpeg)
+                        aus.flush()
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Launcher hat geschlossen oder Netz weg: einfach enden.
+        }
+    }
+
     private fun verkleinere(roh: ByteArray): ByteArray? {
         val mass = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(roh, 0, roh.size, mass)
@@ -219,6 +275,19 @@ class LauncherProvider : ContentProvider() {
         } finally {
             android.os.Binder.restoreCallingIdentity(marke)
         }
+    }
+
+    /** v0.76: Kamerastrom als Leitung (content://com.jarvis.app.launcher/kamera). */
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        val ctx = context ?: throw FileNotFoundException()
+        if (!LauncherPruefung.echt(ctx, callingPackage)) throw SecurityException("nur fuer den Jarvis Launcher")
+        if (uri.lastPathSegment != "kamera" || mode != "r") throw FileNotFoundException()
+        val gross = uri.getQueryParameter("gross") == "1"
+        val (lesen, schreiben) = ParcelFileDescriptor.createPipe()
+        thread(name = "launcher-kamera") {
+            LauncherStand.leiteStrom(ctx.applicationContext, gross, ParcelFileDescriptor.AutoCloseOutputStream(schreiben))
+        }
+        return lesen
     }
 
     override fun query(u: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null
