@@ -16,6 +16,15 @@ class LauncherStandTest {
     }
 
     @Test
+    fun mobilfunkBekommtKleinereBilder() {
+        for (gross in listOf(true, false)) {
+            val funk = LauncherStand.stromWahl(gross, getaktet = true)
+            val wlan = LauncherStand.stromWahl(gross, getaktet = false)
+            assertEquals(true, funk.breite < wlan.breite && funk.bilder < wlan.bilder)
+        }
+    }
+
+    @Test
     fun gespraechImDienst() {
         LauncherStand.setze(LauncherStand.HOERT)
         LauncherStand.setze(LauncherStand.DENKT)
