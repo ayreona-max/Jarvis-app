@@ -8,6 +8,14 @@ class LauncherStandTest {
     @After fun zurueck() = LauncherStand.setze(LauncherStand.RUHE)
 
     @Test
+    fun kamerabildVerkleinern() {
+        assertEquals(1, LauncherStand.teiler(640))
+        assertEquals(1, LauncherStand.teiler(1280))
+        assertEquals(2, LauncherStand.teiler(1920))
+        assertEquals(4, LauncherStand.teiler(3840))
+    }
+
+    @Test
     fun gespraechImDienst() {
         LauncherStand.setze(LauncherStand.HOERT)
         LauncherStand.setze(LauncherStand.DENKT)

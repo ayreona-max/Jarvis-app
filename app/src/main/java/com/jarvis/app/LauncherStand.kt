@@ -7,6 +7,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +18,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
 /**
@@ -88,6 +92,64 @@ object LauncherStand {
         OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
     }
 
+    /** v0.75: groesste Kantenlaenge des Kamerabilds. Android begrenzt die
+     *  Uebergabe an den Launcher auf rund 1 MB. */
+    const val BILD_BREITE = 960
+    private const val BILD_MAX_BYTES = 500_000
+
+    /** Reine Rechnung (testbar): Verkleinerung in Zweierschritten, die noch
+     *  mindestens [ziel] Bildpunkte Breite laesst. */
+    fun teiler(breite: Int, ziel: Int = BILD_BREITE): Int {
+        var t = 1
+        while (breite / (t * 2) >= ziel) t *= 2
+        return t
+    }
+
+    /** Kamerabild des 3D-Druckers als JPEG. [nach] = Nummer des zuletzt
+     *  gezeigten Bildes, der Server wartet dann kurz auf ein neueres. */
+    fun kamerabild(ctx: Context, nach: String?): Bundle? = try {
+        val p = ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
+        val key = p.getString("key", "") ?: ""
+        val bauer = ((p.getString("url", "") ?: "").trim().trimEnd('/') + "/drucker/bild").toHttpUrlOrNull()?.newBuilder()
+        nach?.toIntOrNull()?.let { bauer?.addQueryParameter("nach", it.toString()) }
+        if (bauer == null || key.isEmpty()) null
+        else client.newCall(
+            Request.Builder().url(bauer.build()).addHeader("X-Key", key)
+                .addHeader("ngrok-skip-browser-warning", "true").get().build()
+        ).execute().use { r ->
+            val roh = if (r.isSuccessful) r.body?.bytes() else null
+            val jpeg = roh?.let { verkleinere(it) }
+            if (jpeg == null) null
+            else Bundle().apply {
+                putByteArray("jpeg", jpeg)
+                putString("nr", r.header("X-Bild-Nr"))
+                putBoolean("getaktet", getaktet(ctx))
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun verkleinere(roh: ByteArray): ByteArray? {
+        val mass = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(roh, 0, roh.size, mass)
+        if (mass.outWidth <= 0) return null
+        val t = teiler(mass.outWidth)
+        if (t == 1 && roh.size <= BILD_MAX_BYTES) return roh
+        val bild = BitmapFactory.decodeByteArray(roh, 0, roh.size, BitmapFactory.Options().apply { inSampleSize = t }) ?: return null
+        val aus = ByteArrayOutputStream()
+        bild.compress(Bitmap.CompressFormat.JPEG, 75, aus)
+        bild.recycle()
+        return aus.toByteArray().takeIf { it.size <= BILD_MAX_BYTES }
+    }
+
+    /** Mobilfunk oder begrenztes WLAN? Dann holt der Launcher seltener Bilder. */
+    private fun getaktet(ctx: Context): Boolean = try {
+        (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
+    } catch (_: Exception) {
+        true
+    }
+
     /** Uebersicht vom Server als JSON-Text, null wenn nicht erreichbar. */
     @Synchronized
     fun uebersicht(ctx: Context): String? {
@@ -146,9 +208,11 @@ class LauncherProvider : ContentProvider() {
                 "zustand" -> Bundle().apply {
                     putString("zustand", LauncherStand.zustand)
                     putBoolean("auto", LauncherStand.imAuto(ctx))
+                    putBoolean("zahlenAn", MeldungsZaehler.verbunden(ctx))
                     putString("zahlen", JSONObject(MeldungsZaehler.zahlen).toString())
                 }
                 "uebersicht" -> Bundle().apply { putString("json", LauncherStand.uebersicht(ctx)) }
+                "bild" -> LauncherStand.kamerabild(ctx, arg)
                 "heim" -> Bundle().apply { putString("uri", Zuhause.zielText(ctx)?.let { Navigation.mapsUri(it) }) }
                 else -> null
             }

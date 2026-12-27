@@ -1,6 +1,7 @@
 package com.jarvis.app
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
 import android.os.UserManager
 import android.service.notification.NotificationListenerService
@@ -29,6 +30,25 @@ object MeldungsZaehler {
         for (e in liste) if (e.zaehlt && !e.kopfzeile) m[e.app] = (m[e.app] ?: 0) + 1
         for (e in liste) if (e.zaehlt && e.kopfzeile && e.app !in m) m[e.app] = 1
         return m
+    }
+
+    @Volatile var dienstDa = false
+    private var zuletztGebeten = 0L
+
+    /** Laeuft der Benachrichtigungs-Dienst? Ist er erlaubt, aber getrennt
+     *  (passiert nach App-Updates), wird Android hoechstens einmal pro Minute
+     *  gebeten, ihn wieder zu verbinden. */
+    @Synchronized
+    fun verbunden(ctx: Context): Boolean {
+        val jetzt = System.currentTimeMillis()
+        if (!dienstDa && jetzt - zuletztGebeten > 60_000L) {
+            zuletztGebeten = jetzt
+            try {
+                NotificationListenerService.requestRebind(ComponentName(ctx, WhatsAppListener::class.java))
+            } catch (_: Exception) {
+            }
+        }
+        return dienstDa
     }
 
     /** Nach jeder Aenderung aufrufen (Haupt-Thread). Wirft nie. */
