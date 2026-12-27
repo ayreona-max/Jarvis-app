@@ -146,6 +146,7 @@ class LauncherProvider : ContentProvider() {
                 "zustand" -> Bundle().apply {
                     putString("zustand", LauncherStand.zustand)
                     putBoolean("auto", LauncherStand.imAuto(ctx))
+                    putString("zahlen", JSONObject(MeldungsZaehler.zahlen).toString())
                 }
                 "uebersicht" -> Bundle().apply { putString("json", LauncherStand.uebersicht(ctx)) }
                 "heim" -> Bundle().apply { putString("uri", Zuhause.zielText(ctx)?.let { Navigation.mapsUri(it) }) }

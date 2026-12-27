@@ -106,7 +106,26 @@ class WhatsAppListener : NotificationListenerService() {
 
     private val handler = Handler(Looper.getMainLooper())
 
+    // v0.74: Zahlen fuer den Launcher, gebuendelt statt bei jeder Meldung einzeln.
+    private val zaehlen = Runnable { MeldungsZaehler.aktualisiere(this) }
+    private fun baldZaehlen() {
+        handler.removeCallbacks(zaehlen)
+        handler.postDelayed(zaehlen, 200)
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        baldZaehlen()
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        handler.removeCallbacks(zaehlen)
+        MeldungsZaehler.leere()
+    }
+
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        baldZaehlen()
         val s = sbn ?: return
         if (wartend.remove(s.key) != null) {
             WhatsAppAssistent.status(this, "WhatsApp-Meldung weg (selbst beantwortet?) - kein Vorschlag")
@@ -114,6 +133,7 @@ class WhatsAppListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        baldZaehlen()
         val s = sbn ?: return
         if (s.packageName != "com.whatsapp" && s.packageName != "com.whatsapp.w4b") return
         if (!WhatsAppAssistent.an(this)) { WhatsAppAssistent.status(this, "WhatsApp-Meldung gesehen, Schalter aus"); return }
