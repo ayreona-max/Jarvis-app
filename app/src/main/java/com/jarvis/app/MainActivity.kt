@@ -666,8 +666,8 @@ class MainActivity : AppCompatActivity() {
 
         wakeButton.setOnClickListener {
             if (prefs.getBoolean("wake_aktiv", false)) {
-                stopService(Intent(this, WakeWordService::class.java))
                 prefs.edit().putBoolean("wake_aktiv", false).apply()
+                stopService(Intent(this, WakeWordService::class.java))
                 setzeWakeText()
                 answerView.text = "Hintergrund-Lauschen gestoppt."
                 return@setOnClickListener
@@ -690,8 +690,9 @@ class MainActivity : AppCompatActivity() {
             }
 
             prefs.edit().putString("wake_status", "").apply()
-            ContextCompat.startForegroundService(this, Intent(this, WakeWordService::class.java))
+            // v0.80: Schalter ZUERST - der Dienst beendet sich, wenn er aus ist.
             prefs.edit().putBoolean("wake_aktiv", true).apply()
+            ContextCompat.startForegroundService(this, Intent(this, WakeWordService::class.java))
             setzeWakeText()
             answerView.text = "Jarvis lauscht jetzt im Hintergrund. Sagen Sie „Hey Jarvis”, " +
                 "warten Sie auf den Piep, und sprechen Sie dann Ihre Frage. " +

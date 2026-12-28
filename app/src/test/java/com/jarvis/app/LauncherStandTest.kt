@@ -33,6 +33,14 @@ class LauncherStandTest {
     }
 
     @Test
+    fun ausHeisstAus() {
+        assertEquals(false, WakeWordService.sollEnden(schalterAn = true, nurRuf = false, rufOffen = false))
+        assertEquals(true, WakeWordService.sollEnden(schalterAn = false, nurRuf = false, rufOffen = false))
+        assertEquals(true, WakeWordService.sollEnden(schalterAn = false, nurRuf = true, rufOffen = false))
+        assertEquals(false, WakeWordService.sollEnden(schalterAn = false, nurRuf = true, rufOffen = true))
+    }
+
+    @Test
     fun gespraechImDienst() {
         LauncherStand.setze(LauncherStand.HOERT)
         LauncherStand.setze(LauncherStand.DENKT)
