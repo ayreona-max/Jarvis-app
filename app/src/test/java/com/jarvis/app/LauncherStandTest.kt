@@ -8,6 +8,12 @@ class LauncherStandTest {
     @After fun zurueck() = LauncherStand.setze(LauncherStand.RUHE)
 
     @Test
+    fun lauschenAnzeigeFolgtDemDienst() {
+        assertEquals(true, LauncherStand.lauscht(true))
+        assertEquals(false, LauncherStand.lauscht(false))
+    }
+
+    @Test
     fun kamerabildVerkleinern() {
         assertEquals(1, LauncherStand.teiler(640))
         assertEquals(1, LauncherStand.teiler(1280))
