@@ -441,6 +441,7 @@ class WakeWordService : Service() {
         }
         aktiv = true
         laeuft = true
+        LauncherStand.melde()
         halteCpuWach()
         starteHerzschlag()
         // Das Postfach holt nur der Dauerbetrieb ab (onStartCommand): Im
@@ -1318,6 +1319,7 @@ class WakeWordService : Service() {
     override fun onDestroy() {
         aktiv = false
         laeuft = false
+        LauncherStand.melde()
         meldeStatus("Dienst beendet.", ueberschreibeFehler = false)
         gibCpuFrei()
         gibMikrofonFrei()
