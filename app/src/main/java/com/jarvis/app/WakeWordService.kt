@@ -3,8 +3,10 @@ package com.jarvis.app
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
 import android.content.Intent
@@ -168,9 +170,17 @@ class WakeWordService : Service() {
 
         /** Laeuft der Dienst gerade (in diesem Prozess)? */
         @Volatile var laeuft = false
+            private set
         /** v0.79: Dienst laeuft nur kurz fuer einen Ruf, nicht fuer "Hey Jarvis". */
         @Volatile var nurFuerRuf = false
             private set
+        private const val KANAL = "jarvis_wake"
+        private const val MELDUNG_WEG = "com.jarvis.app.LAUSCH_MELDUNG_WEG"
+
+        /** v0.80: Aus heisst aus. Dauerbetrieb nur, solange der Schalter an ist;
+         *  der Einmal-Betrieb (Ruf) beendet sich selbst. Reine Entscheidung. */
+        fun sollEnden(schalterAn: Boolean, nurRuf: Boolean, rufOffen: Boolean): Boolean =
+            !rufOffen && (nurRuf || !schalterAn)
 
         fun nachfassAn(ctx: Context): Boolean =
             ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
@@ -367,20 +377,55 @@ class WakeWordService : Service() {
         return if (nurRuf) START_NOT_STICKY else START_STICKY
     }
 
-    private fun starteVordergrund() {
-        val kanalId = "jarvis_wake"
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(
-                NotificationChannel(kanalId, "Hey Jarvis", NotificationManager.IMPORTANCE_LOW)
-            )
-        }
-        val n: Notification = NotificationCompat.Builder(this, kanalId)
+    private fun schalterAn(): Boolean =
+        getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("wake_aktiv", false)
+
+    /** v0.80: Neuere Android-Versionen lassen auch Dauer-Meldungen wegwischen.
+     *  Solange gelauscht wird, soll man das aber sehen: Meldung wieder zeigen. */
+    private var meldungEmpfaenger: BroadcastReceiver? = null
+
+    private fun meldung(): Notification =
+        NotificationCompat.Builder(this, KANAL)
             .setContentTitle("Jarvis lauscht")
             .setContentText("Sagen Sie „Hey Jarvis“, um zu sprechen.")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
+            .setDeleteIntent(
+                PendingIntent.getBroadcast(
+                    this, 7, Intent(MELDUNG_WEG).setPackage(packageName),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            )
             .build()
+
+    private fun behalteMeldung() {
+        if (meldungEmpfaenger != null) return
+        val e = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                if (!aktiv || nurRuf) return
+                try {
+                    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(1, meldung())
+                } catch (_: Exception) {
+                }
+            }
+        }
+        try {
+            ContextCompat.registerReceiver(
+                this, e, IntentFilter(MELDUNG_WEG), ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            meldungEmpfaenger = e
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun starteVordergrund() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(
+                NotificationChannel(KANAL, "Hey Jarvis", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+        val n = meldung()
         if (Build.VERSION.SDK_INT >= 30) {
             // ORTUNGS-TYP NUR, WENN DIE ERLAUBNIS AUCH VORLIEGT (v0.31).
             // Ab Android 14 stuerzt startForeground mit einer SecurityException
@@ -444,6 +489,7 @@ class WakeWordService : Service() {
         }
         aktiv = true
         laeuft = true
+        behalteMeldung()
         LauncherStand.melde()
         halteCpuWach()
         starteHerzschlag()
@@ -454,7 +500,8 @@ class WakeWordService : Service() {
                 if (!nurRuf) selbsttest()
                 while (aktiv) {
                     // v0.71: Einmal-Betrieb und kein Ruf (mehr) offen -> fertig.
-                    if (nurRuf && !Fahrt.rufOffen()) {
+                    // v0.80: ebenso, wenn der Schalter "Hey Jarvis" aus ist.
+                    if (sollEnden(schalterAn(), nurRuf, Fahrt.rufOffen())) {
                         stopSelf()
                         break
                     }
@@ -729,6 +776,8 @@ class WakeWordService : Service() {
                     // v0.62: weggegangen? Dann Mikrofon freigeben, die
                     // aeussere Schleife zeigt "Pausiert" und wartet.
                     if (Zuhause.sollPausieren(this)) return false
+                    // v0.80: Schalter inzwischen aus - die aeussere Schleife beendet.
+                    if (!schalterAn()) return false
                     // v0.64: Fahrt-Assistent wartet auf das Mikrofon.
                     if (Fahrt.offen() || Fahrt.rufOffen()) return false
                     meldeStatus("Lauscht … Wert " + String.format("%.2f", maxScore) +
@@ -1322,6 +1371,8 @@ class WakeWordService : Service() {
     override fun onDestroy() {
         aktiv = false
         laeuft = false
+        try { meldungEmpfaenger?.let { unregisterReceiver(it) } } catch (_: Exception) {}
+        meldungEmpfaenger = null
         LauncherStand.melde()
         meldeStatus("Dienst beendet.", ueberschreibeFehler = false)
         gibCpuFrei()
