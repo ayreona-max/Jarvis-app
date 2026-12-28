@@ -9,8 +9,10 @@ class LauncherStandTest {
 
     @Test
     fun lauschenAnzeigeFolgtDemDienst() {
-        assertEquals(true, LauncherStand.lauscht(true))
-        assertEquals(false, LauncherStand.lauscht(false))
+        assertEquals(true, LauncherStand.lauscht(true, nurFuerRuf = false, pausiert = false))
+        assertEquals(false, LauncherStand.lauscht(false, nurFuerRuf = false, pausiert = false))
+        assertEquals(false, LauncherStand.lauscht(true, nurFuerRuf = true, pausiert = false))
+        assertEquals(false, LauncherStand.lauscht(true, nurFuerRuf = false, pausiert = true))
     }
 
     @Test

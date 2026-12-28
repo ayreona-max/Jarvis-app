@@ -118,6 +118,9 @@ object Zuhause {
         letzteEntfernungM = -1.0
     }
 
+    /** v0.79: Pausiert gerade? Nur Auskunft (Launcher), stoesst keine Messung an. */
+    fun pausiertGerade(ctx: Context): Boolean = pausiert && eingeschaltet(ctx) && heim(ctx) != null
+
     /**
      * Soll das Weckwort gerade pausieren? Billig und nie blockierend - stoesst
      * bei Bedarf im Hintergrund eine Messung an und antwortet mit dem Stand

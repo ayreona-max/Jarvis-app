@@ -57,10 +57,11 @@ object LauncherStand {
         wechsle(neu)
     }
 
-    /** Reine Entscheidung (testbar): Lauscht Jarvis auf "Hey Jarvis"? Das tut er
-     *  genau dann, wenn der Dienst laeuft - ist das Lauschen ausgeschaltet,
-     *  laeuft er nicht (oder nur kurz fuer einen Ruf aus dem Launcher). */
-    fun lauscht(dienstLaeuft: Boolean): Boolean = dienstLaeuft
+    /** Reine Entscheidung (testbar): Hoert Jarvis gerade auf "Hey Jarvis"?
+     *  Nein, wenn der Dienst aus ist, nur fuer einen Ruf laeuft oder draussen
+     *  pausiert ("Nur zu Hause lauschen"). */
+    fun lauscht(dienstLaeuft: Boolean, nurFuerRuf: Boolean, pausiert: Boolean): Boolean =
+        dienstLaeuft && !nurFuerRuf && !pausiert
 
     /** Vom Sprechpegel: Antwort-Ton laeuft bzw. ist zu Ende. */
     fun ton(an: Boolean) {
@@ -269,7 +270,8 @@ class LauncherProvider : ContentProvider() {
                 "zustand" -> Bundle().apply {
                     putString("zustand", LauncherStand.zustand)
                     // v0.78: "Hey Jarvis" an oder aus - der Launcher zeigt es am Punkt.
-                    putBoolean("lauscht", LauncherStand.lauscht(WakeWordService.laeuft))
+                    putBoolean("lauscht", LauncherStand.lauscht(
+                        WakeWordService.laeuft, WakeWordService.nurFuerRuf, Zuhause.pausiertGerade(ctx)))
                     putBoolean("auto", LauncherStand.imAuto(ctx))
                     putBoolean("zahlenAn", MeldungsZaehler.verbunden(ctx))
                     putString("zahlen", JSONObject(MeldungsZaehler.zahlen).toString())

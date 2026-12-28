@@ -168,6 +168,8 @@ class WakeWordService : Service() {
 
         /** Laeuft der Dienst gerade (in diesem Prozess)? */
         @Volatile var laeuft = false
+        /** v0.79: Dienst laeuft nur kurz fuer einen Ruf, nicht fuer "Hey Jarvis". */
+        @Volatile var nurFuerRuf = false
             private set
 
         fun nachfassAn(ctx: Context): Boolean =
@@ -358,6 +360,7 @@ class WakeWordService : Service() {
         // Ein normaler Start ("Hey Jarvis" an) hebt den Einmal-Betrieb auf,
         // ein Ruf macht aus dem Dauerbetrieb aber nie einen Einmal-Betrieb.
         if (!ruf) nurRuf = false else if (!aktiv) nurRuf = true
+        nurFuerRuf = nurRuf
         starteVordergrund()
         starteLauschen()
         if (aktiv && !nurRuf && postfachThread == null) starteNachsehen()
