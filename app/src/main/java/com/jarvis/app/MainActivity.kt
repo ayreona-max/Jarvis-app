@@ -113,6 +113,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Klappbares Thema in den Einstellungen: Tipp auf die Kopfzeile oeffnet
+     *  oder schliesst den Inhalt, der Pfeil am Rand zeigt den Zustand. */
+    private fun abschnitt(kopfId: Int, koerperId: Int, offen: Boolean) {
+        val kopf = findViewById<TextView>(kopfId)
+        val koerper = findViewById<android.view.View>(koerperId)
+        fun zeige(auf: Boolean) {
+            koerper.visibility = if (auf) android.view.View.VISIBLE else android.view.View.GONE
+            kopf.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                0, 0, if (auf) R.drawable.ic_chevron_oben else R.drawable.ic_chevron_unten, 0
+            )
+        }
+        zeige(offen)
+        kopf.setOnClickListener { zeige(koerper.visibility != android.view.View.VISIBLE) }
+    }
+
     private lateinit var urlField: EditText
     private lateinit var keyField: EditText
     private lateinit var e2eField: EditText
@@ -386,19 +401,16 @@ class MainActivity : AppCompatActivity() {
         // Diagnosewerkzeug im Alltag.
         // Beim ERSTEN Start (nichts gespeichert) klappt der Bereich von selbst
         // auf, sonst stuende man vor einer App ohne sichtbare Eingabefelder.
-        val zugangBereich = findViewById<android.widget.LinearLayout>(R.id.zugangBereich)
-        val zugangToggle = findViewById<Button>(R.id.zugangToggle)
         val nochNichtEingerichtet = (prefs.getString("url", "") ?: "").isEmpty()
-        zugangBereich.visibility =
-            if (nochNichtEingerichtet) android.view.View.VISIBLE else android.view.View.GONE
-        zugangToggle.text =
-            if (nochNichtEingerichtet) "Zugangsdaten ausblenden" else "Zugangsdaten einblenden"
-        zugangToggle.setOnClickListener {
-            val zu = zugangBereich.visibility != android.view.View.VISIBLE
-            zugangBereich.visibility =
-                if (zu) android.view.View.VISIBLE else android.view.View.GONE
-            zugangToggle.text = if (zu) "Zugangsdaten ausblenden" else "Zugangsdaten einblenden"
-        }
+
+        // v0.82: Einstellungen nach Themen sortiert, jedes Thema klappt einzeln
+        // auf. Die Zugangsdaten sind beim ersten Start von selbst offen.
+        abschnitt(R.id.kopfHey, R.id.koerperHey, false)
+        abschnitt(R.id.kopfMikro, R.id.koerperMikro, false)
+        abschnitt(R.id.kopfAuto, R.id.koerperAuto, false)
+        abschnitt(R.id.kopfWa, R.id.koerperWa, false)
+        abschnitt(R.id.kopfStandort, R.id.koerperStandort, false)
+        abschnitt(R.id.kopfZugang, R.id.zugangBereich, nochNichtEingerichtet)
 
         // v0.81: Zugangsdaten, Hey-Jarvis-/Sync-Knopf und die Kacheln stehen
         // alle hinter dem Zahnrad oben rechts, standardmaessig zu. Beim
