@@ -18,24 +18,34 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Jarvis"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:textColor="@color/jarvis_text_primary"
-            android:fontFamily="@font/cinzel"
-            android:letterSpacing="0.08"
-            android:paddingBottom="4dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingBottom="8dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Sprich mit Jarvis oder tippe eine Nachricht."
-            android:textSize="13sp"
-            android:textColor="@color/jarvis_text_secondary"
-            android:paddingBottom="16dp" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Jarvis"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:textColor="@color/jarvis_text_primary"
+                android:fontFamily="@font/cinzel"
+                android:letterSpacing="0.08" />
+
+            <!-- Zahnrad: klappt Zugangsdaten und Einstellungen auf (v0.81). -->
+            <ImageButton
+                android:id="@+id/einstellungenToggle"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_zahnrad"
+                android:contentDescription="Einstellungen"
+                android:scaleType="center" />
+        </LinearLayout>
 
         <!-- Sprechendes Gesicht (v0.53) - siehe GesichtView.kt; der fruehere
              Ring (HudView.kt) ist abgeloest. -->
@@ -46,6 +56,49 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
             android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/lauschZeile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textSize="12sp"
+            android:textColor="@color/jarvis_text_secondary"
+            android:paddingBottom="4dp"
+            android:text="" />
+
+        <!-- Einstellungen: erst nach Tipp auf das Zahnrad sichtbar (v0.81). -->
+        <LinearLayout
+            android:id="@+id/einstellungenBlock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/wakeButton"
+                style="@style/Widget.Jarvis.DockButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:drawableTop="@drawable/ic_wecken"
+                android:text="Hey Jarvis" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/syncButton"
+                style="@style/Widget.Jarvis.DockButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:drawableTop="@drawable/ic_sync"
+                android:text="Sync" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/zugangToggle"
@@ -94,21 +147,12 @@
              optisch in die Kacheln - siehe PLAN-JARVIS-APP-REDESIGN.md,
              Abschnitt "Bildschirm-Elemente" (dort auch die Begruendung,
              warum hier KEIN erfundener Verbindungs-/Latenz-Wert steht). -->
-        <Button
-            android:id="@+id/einstellungenToggle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Einstellungen einblenden"
-            android:textSize="12sp" />
-
         <LinearLayout
             android:id="@+id/kachelBereich"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:baselineAligned="false"
-            android:visibility="gone"
             android:layout_marginTop="12dp">
 
             <com.google.android.material.card.MaterialCardView
@@ -379,77 +423,57 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
+        </LinearLayout>
 
-        <!-- Nachrichtenfeld als Konsolen-Panel statt Standard-EditText. -->
-        <EditText
-            android:id="@+id/messageText"
+
+        <!-- Grosse Sprechen-Taste, darunter Textfeld mit kleinen Symbolen fuer
+             Senden und Foto (v0.81). View-IDs unveraendert. -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/talkButton"
+            style="@style/Widget.Jarvis.SprechButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/panel_background"
-            android:padding="12dp"
-            android:hint="Nachricht an Jarvis"
-            android:textColor="@color/jarvis_text_primary"
-            android:textColorHint="@color/jarvis_text_secondary"
-            android:inputType="textMultiLine"
-            android:minLines="2" />
+            android:drawableStart="@drawable/ic_mikrofon"
+            android:text="Sprechen" />
 
-        <!-- Icon-Leiste statt der fuenf frueheren Volltext-Buttons - alle
-             fuenf View-IDs unveraendert. Kuerzere Labels ("Senden" statt
-             "Text senden" etc.) - passen jetzt unter ein Icon, gleiche
-             Bedeutung. Dynamische Text-/isActivated-Aenderungen aus
-             MainActivity.kt (talkButton/wakeButton) greifen unveraendert,
-             siehe Task 7 fuer die dort gekuerzten Laufzeit-Texte. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="12dp">
+            android:gravity="center_vertical"
+            android:layout_marginTop="10dp">
+
+            <EditText
+                android:id="@+id/messageText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/panel_background"
+                android:padding="12dp"
+                android:hint="Nachricht an Jarvis"
+                android:textColor="@color/jarvis_text_primary"
+                android:textColorHint="@color/jarvis_text_secondary"
+                android:inputType="textMultiLine"
+                android:minLines="2" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/sendButton"
                 style="@style/Widget.Jarvis.DockButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
                 android:drawableTop="@drawable/ic_senden"
-                android:text="Senden" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/talkButton"
-                style="@style/Widget.Jarvis.DockButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:drawableTop="@drawable/ic_mikrofon"
-                android:text="Sprechen" />
+                android:contentDescription="Senden" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/cameraButton"
                 style="@style/Widget.Jarvis.DockButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
                 android:drawableTop="@drawable/ic_kamera"
-                android:text="Foto" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/wakeButton"
-                style="@style/Widget.Jarvis.DockButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:drawableTop="@drawable/ic_wecken"
-                android:text="Hey Jarvis" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/syncButton"
-                style="@style/Widget.Jarvis.DockButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:drawableTop="@drawable/ic_sync"
-                android:text="Sync" />
+                android:contentDescription="Foto" />
         </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Schrift und Symbol der Sprechen-Taste: dunkel auf Gold, hell im Umriss-Zustand. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/jarvis_accent_bright" android:state_activated="true" />
+    <item android:color="@color/jarvis_bg" />
+</selector>

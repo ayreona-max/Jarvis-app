@@ -87,6 +87,7 @@ class MainActivity : AppCompatActivity() {
                 // musste in die Android-Einstellungen (Rueckmeldung vom
                 // 26.07.2026).
                 val version = "v" + BuildConfig.VERSION_NAME
+                zeigeLauschZeile(true, letztes > 0L && alter > 60_000)
                 statusView?.text = when {
                     letztes > 0L && alter > 60_000 ->
                         "$version: LÄUFT NICHT (${alter / 1000}s) – neu aktivieren."
@@ -96,7 +97,19 @@ class MainActivity : AppCompatActivity() {
                 statusHandler.postDelayed(this, 1000)
             } else {
                 statusView?.text = ""
+                zeigeLauschZeile(false)
             }
+        }
+    }
+
+    private var lauschZeile: TextView? = null
+
+    /** Kurze Zeile unter dem Gesicht: lauscht "Hey Jarvis" gerade? */
+    private fun zeigeLauschZeile(aktiv: Boolean, laeuftNicht: Boolean = false) {
+        lauschZeile?.text = when {
+            laeuftNicht -> "\u25CB Hey Jarvis l\u00E4uft nicht"
+            aktiv -> "\u25CF Hey Jarvis lauscht"
+            else -> "\u25CB Hey Jarvis aus"
         }
     }
 
@@ -326,6 +339,8 @@ class MainActivity : AppCompatActivity() {
         talkButton = findViewById(R.id.talkButton)
         hudView = findViewById(R.id.hudView)
         statusView = findViewById(R.id.wakeStatusView)
+        lauschZeile = findViewById(R.id.lauschZeile)
+        zeigeLauschZeile(getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("wake_aktiv", false))
         val sendButton = findViewById<Button>(R.id.sendButton)
 
         sperrschirm = findViewById(R.id.sperrschirm)
@@ -385,16 +400,17 @@ class MainActivity : AppCompatActivity() {
             zugangToggle.text = if (zu) "Zugangsdaten ausblenden" else "Zugangsdaten einblenden"
         }
 
-        // Standort- und Hey-Jarvis-Kacheln stehen hinter einem Knopf (v0.56),
-        // standardmaessig zu - wie die Zugangsdaten.
-        val kachelBereich = findViewById<android.widget.LinearLayout>(R.id.kachelBereich)
-        val einstellungenToggle = findViewById<Button>(R.id.einstellungenToggle)
+        // v0.81: Zugangsdaten, Hey-Jarvis-/Sync-Knopf und die Kacheln stehen
+        // alle hinter dem Zahnrad oben rechts, standardmaessig zu. Beim
+        // ersten Start (noch nichts eingerichtet) ist der Block offen, sonst
+        // waeren die Eingabefelder nicht zu sehen.
+        val einstellungenBlock = findViewById<android.widget.LinearLayout>(R.id.einstellungenBlock)
+        val einstellungenToggle = findViewById<android.view.View>(R.id.einstellungenToggle)
+        if (nochNichtEingerichtet) einstellungenBlock.visibility = android.view.View.VISIBLE
         einstellungenToggle.setOnClickListener {
-            val auf = kachelBereich.visibility != android.view.View.VISIBLE
-            kachelBereich.visibility =
+            val auf = einstellungenBlock.visibility != android.view.View.VISIBLE
+            einstellungenBlock.visibility =
                 if (auf) android.view.View.VISIBLE else android.view.View.GONE
-            einstellungenToggle.text =
-                if (auf) "Einstellungen ausblenden" else "Einstellungen einblenden"
         }
 
         sendButton.setOnClickListener {
@@ -661,6 +677,7 @@ class MainActivity : AppCompatActivity() {
             // weiterhin in wakeStatusView (siehe statusRunnable oben).
             wakeButton.text = if (aktiv) "Stopp" else "Hey Jarvis"
             wakeButton.isActivated = aktiv
+            zeigeLauschZeile(aktiv)
         }
         setzeWakeText()
 

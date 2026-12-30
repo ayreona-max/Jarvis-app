@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grosse Sprechen-Taste (v0.81): normal volle Goldflaeche, waehrend der
+     Aufnahme (state_activated, Text "Stopp") nur Umriss. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/jarvis_ripple">
+    <item>
+        <selector>
+            <item android:state_activated="true">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/jarvis_panel_fill" />
+                    <stroke android:width="2dp" android:color="@color/jarvis_accent" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/jarvis_accent" />
+                    <stroke android:width="2dp" android:color="@color/jarvis_accent" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>
