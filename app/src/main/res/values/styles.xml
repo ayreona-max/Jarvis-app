@@ -55,4 +55,16 @@
         <item name="android:stateListAnimator">@null</item>
         <item name="android:elevation">0dp</item>
     </style>
+    <!-- Grosse Sprechen-Taste auf dem Startbildschirm (v0.81). -->
+    <style name="Widget.Jarvis.SprechButton" parent="Widget.Jarvis.DockButton">
+        <item name="android:background">@drawable/sprechen_button_background</item>
+        <item name="android:textColor">@color/sprechen_farbe</item>
+        <item name="android:drawableTint">@color/sprechen_farbe</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
 </resources>
