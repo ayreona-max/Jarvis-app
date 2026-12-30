@@ -100,19 +100,378 @@
                 android:text="Sync" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/zugangToggle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Zugangsdaten einblenden"
-            android:textSize="12sp" />
-
         <LinearLayout
-            android:id="@+id/zugangBereich"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:visibility="gone">
+            android:layout_marginTop="8dp"
+            android:background="@drawable/panel_background">
+
+            <TextView
+                android:id="@+id/kopfHey"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:text="Hey Jarvis"
+                android:textSize="14sp"
+                android:textColor="@color/jarvis_accent_bright"
+                android:fontFamily="@font/cinzel"
+                android:drawableEnd="@drawable/ic_chevron_unten" />
+
+            <LinearLayout
+                android:id="@+id/koerperHey"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <TextView
+                android:id="@+id/wakeStatusView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="2dp"
+                android:textSize="12sp"
+                android:textStyle="italic"
+                android:textColor="@color/jarvis_accent_bright"
+                android:text="" />
+
+                <CheckBox
+                android:id="@+id/zuhauseNur"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Nur zu Hause lauschen" />
+
+                <Button
+                android:id="@+id/zuhauseSetzen"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:text="Hier ist zuhause" />
+
+                <TextView
+                android:id="@+id/zuhauseInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="2dp"
+                android:paddingBottom="8dp"
+                android:textSize="11sp"
+                android:textColor="@color/jarvis_text_secondary"
+                android:text="" />
+
+                <CheckBox
+                android:id="@+id/nachfassSchalter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Nachfragen ohne Weckwort" />
+
+                <CheckBox
+                android:id="@+id/bestaetigungAn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Nach dem Weckwort &quot;Ja, Master.&quot; sagen" />
+
+                <CheckBox
+                android:id="@+id/vorlesenSchalter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Morgen-Wetter automatisch vorlesen" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/panel_background">
+
+            <TextView
+                android:id="@+id/kopfMikro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:text="Mikrofon"
+                android:textSize="14sp"
+                android:textColor="@color/jarvis_accent_bright"
+                android:fontFamily="@font/cinzel"
+                android:drawableEnd="@drawable/ic_chevron_unten" />
+
+            <LinearLayout
+                android:id="@+id/koerperMikro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <TextView
+                android:id="@+id/micLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Mikrofon-Verstärkung: ×1" />
+
+                <SeekBar
+                android:id="@+id/micRegler"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="14" />
+
+                <CheckBox
+                android:id="@+id/micSpracheingang"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Spracherkennungs-Eingang nutzen" />
+
+                <CheckBox
+                android:id="@+id/micEntstoerung"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Echo- und Störgeräusch-Unterdrückung" />
+
+                <CheckBox
+                android:id="@+id/micAbgeben"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Mikrofon abgeben, wenn eine andere App aufnimmt (z. B. WhatsApp-Sprachnachricht)" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/panel_background">
+
+            <TextView
+                android:id="@+id/kopfAuto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:text="Auto und Fahrt"
+                android:textSize="14sp"
+                android:textColor="@color/jarvis_accent_bright"
+                android:fontFamily="@font/cinzel"
+                android:drawableEnd="@drawable/ic_chevron_unten" />
+
+            <LinearLayout
+                android:id="@+id/koerperAuto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <CheckBox
+                android:id="@+id/fahrtAn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Fahrt-Assistent: im Auto fragen, ob es zur Arbeit / nach Hause geht" />
+
+                <EditText
+                android:id="@+id/fahrtArbeit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:textColorHint="@color/jarvis_text_secondary"
+                android:inputType="textPostalAddress"
+                android:hint="Adresse der Arbeit" />
+
+                <Button
+                android:id="@+id/fahrtAutoWahl"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:text="Auto (Bluetooth) wählen" />
+
+                <Button
+                android:id="@+id/fahrtEinblenden"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:text="Direktstart der Navigation erlauben" />
+
+                <TextView
+                android:id="@+id/fahrtInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="2dp"
+                android:paddingBottom="8dp"
+                android:textSize="11sp"
+                android:textColor="@color/jarvis_text_secondary"
+                android:text="" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/panel_background">
+
+            <TextView
+                android:id="@+id/kopfWa"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:text="WhatsApp"
+                android:textSize="14sp"
+                android:textColor="@color/jarvis_accent_bright"
+                android:fontFamily="@font/cinzel"
+                android:drawableEnd="@drawable/ic_chevron_unten" />
+
+            <LinearLayout
+                android:id="@+id/koerperWa"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <CheckBox
+                android:id="@+id/waSchalter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="WhatsApp-Antwortvorschläge" />
+
+                <EditText
+                android:id="@+id/waKontakte"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:textColorHint="@color/jarvis_text_secondary"
+                android:hint="Kontakte, mit Komma getrennt (Name wie in WhatsApp)"
+                android:inputType="textMultiLine" />
+
+                <Button
+                android:id="@+id/waZugriff"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:text="Benachrichtigungszugriff erteilen" />
+
+                <Button
+                android:id="@+id/waProtokollKnopf"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:text="WhatsApp-Protokoll anzeigen" />
+
+                <TextView
+                android:id="@+id/waStatus"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="4dp"
+                android:textSize="11sp"
+                android:textColor="@color/jarvis_text_secondary"
+                android:text="" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/panel_background">
+
+            <TextView
+                android:id="@+id/kopfStandort"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:text="Standort"
+                android:textSize="14sp"
+                android:textColor="@color/jarvis_accent_bright"
+                android:fontFamily="@font/cinzel"
+                android:drawableEnd="@drawable/ic_chevron_unten" />
+
+            <LinearLayout
+                android:id="@+id/koerperStandort"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <CheckBox
+                android:id="@+id/standortSchalter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/jarvis_text_primary"
+                android:text="Standort mitschicken" />
+
+                <TextView
+                android:id="@+id/standortInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="2dp"
+                android:textSize="12sp"
+                android:textStyle="italic"
+                android:textColor="@color/jarvis_accent_bright"
+                android:text="" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/panel_background">
+
+            <TextView
+                android:id="@+id/kopfZugang"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:text="Zugangsdaten"
+                android:textSize="14sp"
+                android:textColor="@color/jarvis_accent_bright"
+                android:fontFamily="@font/cinzel"
+                android:drawableEnd="@drawable/ic_chevron_unten" />
+
+            <LinearLayout
+                android:id="@+id/zugangBereich"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
 
             <EditText
                 android:id="@+id/serverUrl"
@@ -139,289 +498,7 @@
                 android:textColor="@color/jarvis_text_primary"
                 android:inputType="textPassword"
                 android:paddingTop="8dp" />
-        </LinearLayout>
-
-        <!-- Standort/Hey-Jarvis-Kacheln (ersetzt die fruehere reine
-             Checkbox-Zeile plus Fliesstext). standortSchalter/standortInfo/
-             wakeStatusView sind dieselben View-IDs wie vorher, wandern nur
-             optisch in die Kacheln - siehe PLAN-JARVIS-APP-REDESIGN.md,
-             Abschnitt "Bildschirm-Elemente" (dort auch die Begruendung,
-             warum hier KEIN erfundener Verbindungs-/Latenz-Wert steht). -->
-        <LinearLayout
-            android:id="@+id/kachelBereich"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:baselineAligned="false"
-            android:layout_marginTop="12dp">
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="5dp"
-                app:cardBackgroundColor="@color/jarvis_panel_fill"
-                app:strokeColor="@color/jarvis_panel_border"
-                app:strokeWidth="2dp"
-                app:cardElevation="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.Jarvis.Kachel">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="11dp">
-
-                    <!-- Text gekuerzt (vorher "Standort mitschicken (für
-                         Empfehlungen unterwegs)"), damit er in die
-                         schmalere Kachel passt - Bedeutung unveraendert,
-                         MainActivity.kt fragt weiterhin nur isChecked ab,
-                         nie den Text. -->
-                    <CheckBox
-                        android:id="@+id/standortSchalter"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Standort mitschicken" />
-
-                    <TextView
-                        android:id="@+id/standortInfo"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingTop="2dp"
-                        android:textSize="12sp"
-                        android:textStyle="italic"
-                        android:textColor="@color/jarvis_accent_bright"
-                        android:text="" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="5dp"
-                app:cardBackgroundColor="@color/jarvis_panel_fill"
-                app:strokeColor="@color/jarvis_panel_border"
-                app:strokeWidth="2dp"
-                app:cardElevation="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.Jarvis.Kachel">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="11dp">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="10sp"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.06"
-                        android:textColor="@color/jarvis_text_secondary"
-                        android:fontFamily="@font/cinzel"
-                        android:text="Hey Jarvis" />
-
-                    <TextView
-                        android:id="@+id/wakeStatusView"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingTop="2dp"
-                        android:textSize="12sp"
-                        android:textStyle="italic"
-                        android:textColor="@color/jarvis_accent_bright"
-                        android:text="" />
-
-                    <!-- Nachfass-Fenster ein/aus (v0.42). Aus = Jarvis hoert nach
-                         einer Antwort NICHT weiter zu, jede Frage braucht
-                         "Hey Jarvis". MainActivity/WakeWordService lesen den
-                         Wert aus den Einstellungen (nachfass_an). -->
-                    <CheckBox
-                        android:id="@+id/nachfassSchalter"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Nachfragen ohne Weckwort" />
-
-                    <!-- Morgen-Wetter vorlesen (v0.52): liest den Bericht von 05:30
-                         automatisch vor (nur morgens, nur diese Meldung). -->
-                    <CheckBox
-                        android:id="@+id/vorlesenSchalter"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Morgen-Wetter automatisch vorlesen" />
-
-                    <!-- Mikrofon-Verstaerkung (v0.51): digitale Verstaerkung 1x bis 8x
-                         fuer Weckwort, Nachfass-Fenster und Aufnahme. Wert in
-                         den Einstellungen (mic_verstaerkung). -->
-                    <TextView
-                        android:id="@+id/micLabel"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Mikrofon-Verstärkung: ×1" />
-
-                    <SeekBar
-                        android:id="@+id/micRegler"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:max="14" />
-
-                    <CheckBox
-                        android:id="@+id/micSpracheingang"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Spracherkennungs-Eingang nutzen" />
-
-                    <CheckBox
-                        android:id="@+id/micEntstoerung"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Echo- und Störgeräusch-Unterdrückung" />
-
-                    <!-- v0.65: Mikrofon abgeben (22.12.2026) -->
-                    <CheckBox
-                        android:id="@+id/micAbgeben"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Mikrofon abgeben, wenn eine andere App aufnimmt (z. B. WhatsApp-Sprachnachricht)" />
-
-                    <!-- v0.63: "Ja, Master." nach dem Weckwort (21.12.2026) -->
-                    <CheckBox
-                        android:id="@+id/bestaetigungAn"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Nach dem Weckwort &quot;Ja, Master.&quot; sagen" />
-
-                    <!-- v0.62: Weckwort nur zu Hause (20.12.2026) -->
-                    <CheckBox
-                        android:id="@+id/zuhauseNur"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Nur zu Hause lauschen" />
-
-                    <Button
-                        android:id="@+id/zuhauseSetzen"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:text="Hier ist zuhause" />
-
-                    <TextView
-                        android:id="@+id/zuhauseInfo"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="8dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/jarvis_text_secondary"
-                        android:text="" />
-
-                    <!-- v0.64: Fahrt-Assistent im Auto (22.12.2026) -->
-                    <CheckBox
-                        android:id="@+id/fahrtAn"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="Fahrt-Assistent: im Auto fragen, ob es zur Arbeit / nach Hause geht" />
-
-                    <EditText
-                        android:id="@+id/fahrtArbeit"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:textColorHint="@color/jarvis_text_secondary"
-                        android:inputType="textPostalAddress"
-                        android:hint="Adresse der Arbeit" />
-
-                    <Button
-                        android:id="@+id/fahrtAutoWahl"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:text="Auto (Bluetooth) wählen" />
-
-                    <Button
-                        android:id="@+id/fahrtEinblenden"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:text="Direktstart der Navigation erlauben" />
-
-                    <TextView
-                        android:id="@+id/fahrtInfo"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="8dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/jarvis_text_secondary"
-                        android:text="" />
-
-                    <!-- WhatsApp-Antwortvorschlaege (20.11.2026): nur fuer die
-                         hier genannten Kontakte, nur nach Freigabe. -->
-                    <CheckBox
-                        android:id="@+id/waSchalter"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:text="WhatsApp-Antwortvorschläge" />
-
-                    <EditText
-                        android:id="@+id/waKontakte"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="13sp"
-                        android:textColor="@color/jarvis_text_primary"
-                        android:textColorHint="@color/jarvis_text_secondary"
-                        android:hint="Kontakte, mit Komma getrennt (Name wie in WhatsApp)"
-                        android:inputType="textMultiLine" />
-
-                    <Button
-                        android:id="@+id/waZugriff"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:text="Benachrichtigungszugriff erteilen" />
-
-                    <Button
-                        android:id="@+id/waProtokollKnopf"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:text="WhatsApp-Protokoll anzeigen" />
-
-                    <TextView
-                        android:id="@+id/waStatus"
-                        android:visibility="gone"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingTop="4dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/jarvis_text_secondary"
-                        android:text="" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
         </LinearLayout>
         </LinearLayout>
 
